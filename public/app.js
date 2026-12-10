@@ -27,6 +27,7 @@
   const spotAvatar = document.getElementById('spot-avatar');
   const spotNick = document.getElementById('spot-nick');
   const spotTaunt = document.getElementById('spot-taunt');
+  const spotThemePill = document.getElementById('spot-theme-pill');
   const spotStats = document.getElementById('spot-stats');
   const spotSig = document.getElementById('spot-sig');
   const spotFin = document.getElementById('spot-fin');
@@ -141,6 +142,9 @@
     spotAvatar.style.borderColor = w.primaryColor;
     spotNick.textContent = `${w.nickname} • ${w.style}`;
     spotTaunt.textContent = `"${w.tauntLine}"`;
+    if (spotThemePill && AudioFX.getThemeTitle) {
+      spotThemePill.textContent = `♪ THEME: ${AudioFX.getThemeTitle(w.id)}`;
+    }
     spotSig.textContent = w.signatureName;
     spotFin.textContent = w.finisherName;
 
@@ -217,7 +221,7 @@
 
       tile.addEventListener('click', () => {
         AudioFX.ensureContext();
-        AudioFX.playEntranceStinger(w.id);
+        AudioFX.playSuperstarTheme(w.id);
         if (appState.activeMode === 'online') {
           const targetSlot = appState.online.roomCode ? appState.online.mySlot : 0;
           appState.picks[targetSlot] = w.id;
@@ -286,7 +290,7 @@
     selectView.classList.remove('hidden');
 
     AudioFX.ensureContext();
-    AudioFX.startMusic('menu');
+    AudioFX.playSuperstarTheme(appState.picks[appState.pickingSlot] || appState.picks[0]);
 
     Object.entries(modePanels).forEach(([k, el]) => {
       el.classList.toggle('hidden', k !== mode);
@@ -821,7 +825,6 @@
       AudioFX.ensureContext();
       AudioFX.uiConfirm();
       openSelectScreen(card.dataset.mode);
-      AudioFX.playEntranceStinger(appState.picks[0]);
     });
   });
 
@@ -831,7 +834,9 @@
     btn.addEventListener('click', () => {
       appState.pickingSlot = Number(btn.dataset.slot);
       slotToggle.querySelectorAll('.slot-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      updateSpotlight(appState.picks[appState.pickingSlot]);
+      const picked = appState.picks[appState.pickingSlot];
+      updateSpotlight(picked);
+      AudioFX.playSuperstarTheme(picked);
     });
   });
 

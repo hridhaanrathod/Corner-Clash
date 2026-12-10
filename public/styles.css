@@ -417,10 +417,26 @@ h1, h2, h3, .hero-title, .select-brand-mini, .hud-name, .match-clock, .room-code
 }
 
 .spotlight-taunt {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-style: italic;
   font-size: 0.82rem;
   color: #dbeafe;
+}
+
+.theme-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #7dd3fc;
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  border-radius: 99px;
+  padding: 3px 10px;
+  margin-bottom: 12px;
 }
 
 .spot-stats {

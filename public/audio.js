@@ -1,4 +1,109 @@
 (function (root) {
+  // Multi-track Web Audio theme compositions per superstar (16-step looping bars)
+  const SUPERSTAR_THEMES = {
+    undertaker: {
+      title: "Deadman's Dirge",
+      stepMs: 280,
+      wave: 'sawtooth',
+      filterFreq: 750,
+      lead: [146.8, 0, 146.8, 0, 174.6, 164.8, 146.8, 0, 130.8, 0, 146.8, 0, 110.0, 0, 130.8, 0],
+      bass: [73.4, 0, 0, 0, 73.4, 0, 0, 0, 65.4, 0, 0, 0, 55.0, 0, 65.4, 0],
+      kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      bellEveryBar: true
+    },
+    kane: {
+      title: 'Hellfire & Brimstone',
+      stepMs: 170,
+      wave: 'sawtooth',
+      filterFreq: 1200,
+      lead: [110, 110, 130.8, 110, 146.8, 110, 138.6, 130.8, 110, 110, 164.8, 146.8, 130.8, 123.5, 110, 0],
+      bass: [55, 55, 0, 55, 73.4, 55, 69.3, 65.4, 55, 55, 0, 55, 65.4, 61.7, 55, 0],
+      kick: [1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0]
+    },
+    roman: {
+      title: 'Head of the Table',
+      stepMs: 215,
+      wave: 'triangle',
+      filterFreq: 950,
+      lead: [196.0, 0, 233.1, 261.6, 0, 233.1, 196.0, 0, 174.6, 0, 196.0, 233.1, 293.7, 0, 261.6, 0],
+      bass: [49.0, 0, 49.0, 0, 58.3, 0, 49.0, 0, 43.7, 0, 49.0, 0, 73.4, 0, 65.4, 0],
+      kick: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1]
+    },
+    brock: {
+      title: 'Suplex City Unleashed',
+      stepMs: 155,
+      wave: 'sawtooth',
+      filterFreq: 1500,
+      lead: [82.4, 82.4, 0, 98.0, 82.4, 0, 110.0, 98.0, 82.4, 82.4, 0, 123.5, 110.0, 98.0, 82.4, 0],
+      bass: [41.2, 41.2, 0, 49.0, 41.2, 0, 55.0, 49.0, 41.2, 41.2, 0, 61.7, 55.0, 49.0, 41.2, 0],
+      kick: [1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0],
+      snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1]
+    },
+    strowman: {
+      title: 'Monster Among Men',
+      stepMs: 195,
+      wave: 'sawtooth',
+      filterFreq: 800,
+      lead: [65.4, 0, 65.4, 77.8, 0, 65.4, 98.0, 0, 65.4, 0, 87.3, 77.8, 65.4, 0, 58.3, 0],
+      bass: [43.7, 0, 43.7, 51.9, 0, 43.7, 65.4, 0, 43.7, 0, 58.3, 51.9, 43.7, 0, 38.9, 0],
+      kick: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
+    },
+    cena: {
+      title: 'Hustle & Brass',
+      stepMs: 165,
+      wave: 'sawtooth',
+      filterFreq: 1700,
+      lead: [392.0, 440.0, 392.0, 0, 523.3, 0, 493.9, 0, 349.2, 392.0, 349.2, 0, 440.0, 0, 392.0, 0],
+      bass: [98.0, 0, 98.0, 0, 130.8, 0, 123.5, 0, 87.3, 0, 87.3, 0, 110.0, 0, 98.0, 0],
+      kick: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1]
+    },
+    orton: {
+      title: 'Apex Voices',
+      stepMs: 190,
+      wave: 'triangle',
+      filterFreq: 1300,
+      lead: [220.0, 0, 261.6, 246.9, 220.0, 0, 196.0, 0, 174.6, 0, 220.0, 196.0, 164.8, 0, 196.0, 0],
+      bass: [55.0, 55.0, 0, 55.0, 65.4, 0, 49.0, 0, 43.7, 43.7, 0, 49.0, 41.2, 0, 49.0, 0],
+      kick: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
+    },
+    rock: {
+      title: 'Electrifying Groove',
+      stepMs: 168,
+      wave: 'sawtooth',
+      filterFreq: 1350,
+      lead: [164.8, 0, 196.0, 220.0, 0, 246.9, 220.0, 196.0, 164.8, 0, 146.8, 164.8, 0, 196.0, 164.8, 0],
+      bass: [82.4, 0, 98.0, 110.0, 0, 123.5, 110.0, 98.0, 82.4, 0, 73.4, 82.4, 0, 98.0, 82.4, 0],
+      kick: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]
+    },
+    rollins: {
+      title: 'Burn It Down Anthem',
+      stepMs: 158,
+      wave: 'sawtooth',
+      filterFreq: 1600,
+      lead: [261.6, 0, 261.6, 311.1, 349.2, 0, 311.1, 261.6, 233.1, 0, 261.6, 311.1, 392.0, 0, 349.2, 0],
+      bass: [65.4, 65.4, 0, 77.8, 87.3, 0, 77.8, 65.4, 58.3, 58.3, 0, 77.8, 98.0, 0, 87.3, 0],
+      kick: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1],
+      snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
+    },
+    mysterio: {
+      title: 'Booyaka 619 Beat',
+      stepMs: 148,
+      wave: 'square',
+      filterFreq: 1450,
+      lead: [293.7, 349.2, 293.7, 0, 440.0, 392.0, 349.2, 0, 261.6, 329.6, 261.6, 0, 392.0, 349.2, 329.6, 0],
+      bass: [73.4, 0, 73.4, 87.3, 110.0, 0, 87.3, 0, 65.4, 0, 65.4, 82.4, 98.0, 0, 82.4, 0],
+      kick: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      snare: [0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1]
+    }
+  };
+
   class SoundFX {
     constructor() {
       this.ctx = null;
@@ -6,7 +111,8 @@
       this.muted = false;
       this.musicTimer = null;
       this.musicStep = 0;
-      this.musicMode = null; // 'menu' | 'fight'
+      this.musicMode = null; // 'theme:<id>' | 'fight'
+      this.activeThemeId = null;
     }
 
     ensureContext() {
@@ -30,6 +136,38 @@
         this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime);
       }
       return this.muted;
+    }
+
+    playFilteredNote(freq, duration, wave = 'sawtooth', filterFreq = 1200, gainVal = 0.14) {
+      const ctx = this.ensureContext();
+      if (!ctx || this.muted || !freq) return;
+      const now = ctx.currentTime;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc1.type = wave;
+      osc2.type = wave;
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 1.005, now); // warm chorus detune
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(filterFreq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + duration + 0.02);
+      osc2.stop(now + duration + 0.02);
     }
 
     playTone(freq, endFreq, duration, type = 'triangle', gainVal = 0.25, delay = 0) {
@@ -89,87 +227,103 @@
       this.playNoise(duration, gainVal, 1100, 'bandpass');
     }
 
+    getThemeTitle(wrestlerId) {
+      const t = SUPERSTAR_THEMES[wrestlerId];
+      return t ? t.title : 'Main Event Theme';
+    }
+
     playEntranceStinger(wrestlerId) {
       if (this.muted) return;
       this.ensureContext();
       switch (wrestlerId) {
         case 'undertaker':
-          // Iconic Deadman church gong + lightning thunder!
-          this.playTone(98, 96, 1.9, 'sine', 0.42, 0);
-          this.playTone(147, 145, 1.7, 'triangle', 0.22, 0);
-          this.playTone(294, 288, 1.3, 'sine', 0.12, 0);
-          this.playNoise(0.55, 0.28, 520, 'lowpass', 0.08);
+          this.playTone(98, 96, 2.0, 'sine', 0.42, 0);
+          this.playTone(147, 145, 1.8, 'triangle', 0.22, 0);
+          this.playNoise(0.5, 0.25, 520, 'lowpass', 0.08);
           break;
         case 'kane':
-          // Hellfire pyro blast + dark organ chord
           this.playNoise(0.65, 0.4, 700, 'lowpass', 0);
           this.playTone(110, 40, 0.5, 'sawtooth', 0.3, 0);
-          this.playTone(130.8, 130.8, 0.85, 'sawtooth', 0.14, 0.12);
-          this.playTone(155.5, 155.5, 0.85, 'sawtooth', 0.12, 0.12);
           break;
         case 'roman':
-          // Tribal Chief deep bass drop + synth hit
           this.playTone(150, 42, 0.55, 'sine', 0.42, 0);
-          this.playTone(220, 220, 0.6, 'sawtooth', 0.14, 0.08);
-          this.playTone(330, 330, 0.6, 'triangle', 0.14, 0.08);
           this.crowdRoar(0.7, 0.16);
           break;
         case 'brock':
-          // Heavy beast power riff + impact
-          this.playTone(92, 82, 0.45, 'sawtooth', 0.28, 0);
-          this.playTone(110, 98, 0.5, 'sawtooth', 0.25, 0.18);
           this.playNoise(0.25, 0.3, 450, 'lowpass', 0);
           break;
         case 'strowman':
-          // Monster horn + ground shake
-          this.playTone(82, 55, 0.85, 'sawtooth', 0.34, 0);
-          this.playNoise(0.45, 0.32, 350, 'lowpass', 0.05);
+          this.playTone(82, 55, 0.75, 'sawtooth', 0.32, 0);
+          this.playNoise(0.4, 0.3, 350, 'lowpass', 0.05);
           break;
         case 'cena':
-          // Energetic brass fanfare!
-          this.playTone(392, 392, 0.14, 'sawtooth', 0.18, 0);
-          this.playTone(440, 440, 0.14, 'sawtooth', 0.18, 0.15);
-          this.playTone(523, 523, 0.32, 'sawtooth', 0.22, 0.3);
-          this.crowdRoar(0.65, 0.15);
+          this.crowdRoar(0.65, 0.16);
           break;
         default:
-          // Energetic arena pyro + synth chord
-          this.playNoise(0.32, 0.26, 950, 'lowpass', 0);
-          this.playTone(220, 440, 0.22, 'triangle', 0.2, 0.02);
-          this.playTone(330, 660, 0.28, 'sine', 0.16, 0.08);
+          this.playNoise(0.32, 0.24, 950, 'lowpass', 0);
           break;
       }
     }
 
-    startMusic(mode = 'menu') {
-      if (this.musicMode === mode && this.musicTimer) return;
+    playSuperstarTheme(wrestlerId) {
+      const id = SUPERSTAR_THEMES[wrestlerId] ? wrestlerId : 'undertaker';
+      if (this.musicMode === `theme:${id}` && this.musicTimer) return;
       this.stopMusic();
-      this.musicMode = mode;
+      this.ensureContext();
+      this.activeThemeId = id;
+      this.musicMode = `theme:${id}`;
       this.musicStep = 0;
 
-      const tempoMs = mode === 'fight' ? 210 : 260;
-      const bassNotes = mode === 'fight'
-        ? [82.4, 82.4, 98.0, 110.0, 82.4, 82.4, 123.5, 110.0]
-        : [73.4, 73.4, 87.3, 98.0, 73.4, 73.4, 110.0, 98.0];
+      const theme = SUPERSTAR_THEMES[id];
+      this.playEntranceStinger(id);
 
+      const tick = () => {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+        const step = this.musicStep % 16;
+        if (theme.bellEveryBar && step === 0 && this.musicStep > 0) {
+          this.playTone(98, 96, 1.6, 'sine', 0.26);
+          this.playTone(147, 145, 1.4, 'triangle', 0.12);
+        }
+        this.musicStep += 1;
+
+        const dur = (theme.stepMs / 1000) * 1.15;
+        if (theme.lead[step]) {
+          this.playFilteredNote(theme.lead[step], dur, theme.wave, theme.filterFreq, 0.11);
+        }
+        if (theme.bass[step]) {
+          this.playTone(theme.bass[step], theme.bass[step] * 0.98, dur * 1.1, 'triangle', 0.16);
+        }
+        if (theme.kick[step]) {
+          this.playTone(120, 36, 0.13, 'sine', 0.17);
+        }
+        if (theme.snare[step]) {
+          this.playNoise(0.085, 0.11, 1850, 'highpass');
+        }
+      };
+
+      this.musicTimer = setInterval(tick, theme.stepMs);
+    }
+
+    startMusic(mode = 'menu', wrestlerId = null) {
+      if (mode === 'theme' || mode === 'menu') {
+        this.playSuperstarTheme(wrestlerId || this.activeThemeId || 'undertaker');
+        return;
+      }
+      if (this.musicMode === 'fight' && this.musicTimer) return;
+      this.stopMusic();
+      this.musicMode = 'fight';
+      this.musicStep = 0;
+
+      const bassNotes = [82.4, 82.4, 98.0, 110.0, 82.4, 82.4, 123.5, 110.0];
       this.musicTimer = setInterval(() => {
         if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
         const step = this.musicStep % 8;
         this.musicStep += 1;
-
-        // Driving rock-arena sub bass
         const freq = bassNotes[step];
-        this.playTone(freq, freq * 0.98, 0.18, 'sawtooth', mode === 'fight' ? 0.065 : 0.05);
-
-        // Kick drum on 0, 2, 4, 6
-        if (step % 2 === 0) {
-          this.playTone(115, 36, 0.14, 'sine', mode === 'fight' ? 0.14 : 0.1);
-        }
-        // Arena snare on 2, 6
-        if (step === 2 || step === 6) {
-          this.playNoise(0.09, mode === 'fight' ? 0.09 : 0.06, 1800, 'highpass');
-        }
-      }, tempoMs);
+        this.playTone(freq, freq * 0.98, 0.18, 'sawtooth', 0.065);
+        if (step % 2 === 0) this.playTone(115, 36, 0.14, 'sine', 0.14);
+        if (step === 2 || step === 6) this.playNoise(0.09, 0.09, 1800, 'highpass');
+      }, 210);
     }
 
     stopMusic() {
