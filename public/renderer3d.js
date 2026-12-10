@@ -148,11 +148,11 @@ function createMatTexture() {
   ctx.lineWidth = 9;
   ctx.stroke();
 
-  ctx.font = '900 46px "Chakra Petch", Impact, sans-serif';
+  ctx.font = '900 44px "Chakra Petch", Impact, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(22, 32, 62, 0.42)';
-  ctx.fillText('GWF', 0, -8);
+  ctx.fillText('CORNER CLASH', 0, -8);
   ctx.font = 'bold 16px "Chakra Petch", sans-serif';
   ctx.fillText('CHAMPIONSHIP', 0, 26);
   ctx.restore();
@@ -178,7 +178,7 @@ function createApronTexture() {
   ctx.fillStyle = '#f3f6ff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('GWF • WRESTLEMANIA 3D • LIVE PPV', 512, 82);
+  ctx.fillText('CORNER CLASH • 3D WRESTLING • LIVE PPV', 512, 82);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -838,7 +838,7 @@ export class ArenaRenderer3D {
     ctx.textAlign = 'center';
     ctx.font = 'bold 26px "Chakra Petch", sans-serif';
     ctx.fillStyle = '#ffe600';
-    ctx.fillText('GRAVITY WRESTLING FEDERATION • 3D MAIN EVENT', 512, 66);
+    ctx.fillText('CORNER CLASH • 3D MAIN EVENT', 512, 66);
 
     ctx.font = '900 50px "Chakra Petch", Impact, sans-serif';
     ctx.fillStyle = '#ffffff';

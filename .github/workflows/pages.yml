@@ -1,4 +1,4 @@
-name: Deploy 3D Wrestling Arena to GitHub Pages
+name: Deploy Corner Clash to GitHub Pages
 
 on:
   push:

@@ -592,7 +592,7 @@
 
     ws.addEventListener('open', () => {
       appState.online.connected = true;
-      setOnlineStatus('Connected to GWF Online Server');
+      setOnlineStatus('Connected to Corner Clash Online Server');
       onReady();
     });
 

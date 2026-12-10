@@ -506,5 +506,5 @@ const heartbeat = setInterval(() => {
 wss.on('close', () => clearInterval(heartbeat));
 
 server.listen(PORT, () => {
-  console.log(`Wrestling Arena server running on http://localhost:${PORT}`);
+  console.log(`Corner Clash server running on http://localhost:${PORT}`);
 });

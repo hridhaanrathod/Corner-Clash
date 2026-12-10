@@ -1,4 +1,4 @@
-# Gravity Wrestling Arena (3D WebGL + Multiplayer)
+# Corner Clash (3D WebGL Wrestling + Multiplayer)
 
 A 3D WebGL pro-wrestling arena game built with **Three.js**, **HTML5 Canvas HUD**, **Web Audio SFX**, and an **authoritative Node.js + WebSocket multiplayer server**.
 

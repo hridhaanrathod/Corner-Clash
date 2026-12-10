@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: gravity-wrestling-arena
+    name: corner-clash
     runtime: node
     plan: free
     buildCommand: npm install
