@@ -285,12 +285,14 @@ h1, h2, h3, .hero-title, .select-brand-mini, .hud-name, .match-clock, .room-code
 ========================================================= */
 .select-stage {
   position: relative;
+  width: 100%;
+  max-width: 100vw;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 14px 20px 18px;
-  overflow: hidden;
+  padding: 14px 24px 18px;
+  overflow-x: hidden;
 }
 
 .showcase-bg,
@@ -472,6 +474,7 @@ h1, h2, h3, .hero-title, .select-brand-mini, .hud-name, .match-clock, .room-code
 
 .match-setup-panel {
   width: min(370px, 100%);
+  max-width: 100%;
 }
 
 .slot-toggle {
@@ -482,14 +485,17 @@ h1, h2, h3, .hero-title, .select-brand-mini, .hud-name, .match-clock, .room-code
 }
 
 .slot-btn {
-  padding: 7px 10px;
+  padding: 7px 6px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.05);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .slot-btn.active[data-slot="0"] {

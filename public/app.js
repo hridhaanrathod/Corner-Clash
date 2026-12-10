@@ -216,6 +216,8 @@
       `;
 
       tile.addEventListener('click', () => {
+        AudioFX.ensureContext();
+        AudioFX.playEntranceStinger(w.id);
         if (appState.activeMode === 'online') {
           const targetSlot = appState.online.roomCode ? appState.online.mySlot : 0;
           appState.picks[targetSlot] = w.id;
@@ -283,6 +285,9 @@
     arenaView.classList.add('hidden');
     selectView.classList.remove('hidden');
 
+    AudioFX.ensureContext();
+    AudioFX.startMusic('menu');
+
     Object.entries(modePanels).forEach(([k, el]) => {
       el.classList.toggle('hidden', k !== mode);
     });
@@ -311,6 +316,7 @@
 
   function openHomeScreen() {
     if (showcase) showcase.pause();
+    AudioFX.uiClick();
     selectView.classList.add('hidden');
     arenaView.classList.add('hidden');
     homeView.classList.remove('hidden');
@@ -491,6 +497,8 @@
 
   function enterArena(modeLabel, initialState) {
     if (showcase) showcase.pause();
+    AudioFX.ensureContext();
+    AudioFX.startMusic('fight');
     appState.inArena = true;
     appState.resultShown = false;
     appState.matchState = initialState;
@@ -811,7 +819,9 @@
   heroModeCards.forEach((card) => {
     card.addEventListener('click', () => {
       AudioFX.ensureContext();
+      AudioFX.uiConfirm();
       openSelectScreen(card.dataset.mode);
+      AudioFX.playEntranceStinger(appState.picks[0]);
     });
   });
 
@@ -994,6 +1004,17 @@
   });
 
   // Init
+  const unlockAudioOnce = () => {
+    AudioFX.ensureContext();
+    if (!appState.inArena && !selectView.classList.contains('hidden')) {
+      AudioFX.startMusic('menu');
+    }
+    window.removeEventListener('pointerdown', unlockAudioOnce);
+    window.removeEventListener('keydown', unlockAudioOnce);
+  };
+  window.addEventListener('pointerdown', unlockAudioOnce);
+  window.addEventListener('keydown', unlockAudioOnce);
+
   renderRoster();
   renderMatchupPreviews();
 
