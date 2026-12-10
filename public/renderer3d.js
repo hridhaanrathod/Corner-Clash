@@ -1579,4 +1579,5 @@ export class ArenaRenderer3D {
   }
 }
 
+export { buildCutoutCanvas, makePhotoPartTexture, buildWrestlerRig };
 window.WrestlingRenderer3D = ArenaRenderer3D;

@@ -3,21 +3,34 @@
   const Engine = window.WrestlingEngine;
   const AudioFX = window.WrestlingAudio;
   const Renderer = window.WrestlingRenderer3D || window.WrestlingRenderer;
+  const Showcase = window.WrestlingShowcase;
 
-  // DOM refs
-  const menuView = document.getElementById('menu-view');
+  // Screen Views
+  const homeView = document.getElementById('home-view');
+  const selectView = document.getElementById('select-view');
   const arenaView = document.getElementById('arena-view');
-  const rosterGrid = document.getElementById('roster-grid');
-  const rosterTitle = document.getElementById('roster-title');
+
+  // Home / Select UI
+  const heroModeCards = Array.from(document.querySelectorAll('.hero-mode-card'));
+  const selectModePill = document.getElementById('select-mode-pill');
   const slotToggle = document.getElementById('slot-toggle');
-  const cpuOpponentSelect = document.getElementById('cpu-opponent');
+  const rosterGrid = document.getElementById('roster-grid');
   const cpuDifficultySelect = document.getElementById('cpu-difficulty');
   const matchLengthSelect = document.getElementById('match-length-select');
-  const onlineServerUrlInput = document.getElementById('online-server-url');
+  const localLengthSelect = document.getElementById('local-length-select');
   const cpuMatchupEl = document.getElementById('cpu-matchup');
   const localMatchupEl = document.getElementById('local-matchup');
 
-  const modeTabs = Array.from(document.querySelectorAll('.mode-tab'));
+  // Left Spotlight Elements
+  const spotWeight = document.getElementById('spot-weight');
+  const spotName = document.getElementById('spot-name');
+  const spotAvatar = document.getElementById('spot-avatar');
+  const spotNick = document.getElementById('spot-nick');
+  const spotTaunt = document.getElementById('spot-taunt');
+  const spotStats = document.getElementById('spot-stats');
+  const spotSig = document.getElementById('spot-sig');
+  const spotFin = document.getElementById('spot-fin');
+
   const modePanels = {
     cpu: document.getElementById('panel-cpu'),
     local: document.getElementById('panel-local'),
@@ -29,6 +42,7 @@
   const onlineConnectBox = document.getElementById('online-connect-box');
   const onlineLobbyBox = document.getElementById('online-lobby-box');
   const onlineNameInput = document.getElementById('online-name');
+  const onlineServerUrlInput = document.getElementById('online-server-url');
   const joinCodeInput = document.getElementById('join-code-input');
   const lobbyRoomCodeEl = document.getElementById('lobby-room-code');
   const lobbyPlayersEl = document.getElementById('lobby-players');
@@ -38,6 +52,10 @@
   // HUD & Result UI
   const canvas = document.getElementById('arena-canvas');
   const renderer = new Renderer(canvas);
+  const showcase = Showcase
+    ? new Showcase(document.getElementById('showcase-3d-canvas'), document.getElementById('showcase-fx-canvas'))
+    : null;
+
   const hudP1Name = document.getElementById('hud-p1-name');
   const hudP2Name = document.getElementById('hud-p2-name');
   const hudP1Avatar = document.getElementById('hud-p1-avatar');
@@ -65,20 +83,21 @@
   const rematchStatus = document.getElementById('rematch-status');
   const btnRematch = document.getElementById('btn-rematch');
 
-  // Modals / Header buttons
+  // Modals / Mute
   const controlsModal = document.getElementById('controls-modal');
   const guideStartFooter = document.getElementById('guide-start-footer');
   const chkSkipGuide = document.getElementById('chk-skip-guide');
   const btnGuideProceed = document.getElementById('btn-guide-proceed');
   const btnMute = document.getElementById('btn-mute');
+  const btnHomeMute = document.getElementById('btn-home-mute');
 
   const GUIDE_STORAGE_KEY = 'gwf_ring_guide_skip';
 
-  // App state
   const appState = {
     activeMode: 'cpu',
     pickingSlot: 0,
     picks: ['undertaker', 'roman'],
+    spotlightId: 'undertaker',
     inArena: false,
     matchState: null,
     rafId: null,
@@ -111,14 +130,56 @@
     return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
   }
 
+  function updateSpotlight(wrestlerId) {
+    appState.spotlightId = wrestlerId;
+    const w = getWrestler(wrestlerId);
+    spotWeight.textContent = w.weightClass.toUpperCase();
+    spotName.textContent = w.name;
+    spotName.style.color = w.primaryColor;
+    spotAvatar.src = w.image;
+    spotAvatar.alt = w.name;
+    spotAvatar.style.borderColor = w.primaryColor;
+    spotNick.textContent = `${w.nickname} • ${w.style}`;
+    spotTaunt.textContent = `"${w.tauntLine}"`;
+    spotSig.textContent = w.signatureName;
+    spotFin.textContent = w.finisherName;
+
+    spotStats.innerHTML = `
+      <div class="stat-row">
+        <span>POWER</span>
+        <div class="stat-bar"><div class="stat-fill" style="width:${w.stats.power}%;background:${w.primaryColor}"></div></div>
+        <span>${w.stats.power}</span>
+      </div>
+      <div class="stat-row">
+        <span>SPEED</span>
+        <div class="stat-bar"><div class="stat-fill" style="width:${w.stats.speed}%;background:#00e5ff"></div></div>
+        <span>${w.stats.speed}</span>
+      </div>
+      <div class="stat-row">
+        <span>TECH</span>
+        <div class="stat-bar"><div class="stat-fill" style="width:${w.stats.technique}%;background:#ffe600"></div></div>
+        <span>${w.stats.technique}</span>
+      </div>
+      <div class="stat-row">
+        <span>TOUGH</span>
+        <div class="stat-bar"><div class="stat-fill" style="width:${w.stats.toughness}%;background:#38e58d"></div></div>
+        <span>${w.stats.toughness}</span>
+      </div>
+    `;
+
+    if (showcase) {
+      showcase.setWrestler(w.id);
+    }
+  }
+
   function renderRoster() {
     rosterGrid.innerHTML = '';
     const isOnline = appState.activeMode === 'online';
     const myOnlineSlot = appState.online.mySlot;
 
     ROSTER.forEach((w) => {
-      const card = document.createElement('div');
-      card.className = 'wrestler-card';
+      const tile = document.createElement('div');
+      tile.className = 'wrestler-tile';
 
       const p1Picked = appState.picks[0] === w.id;
       const p2Picked = appState.picks[1] === w.id;
@@ -127,52 +188,34 @@
       if (isOnline) {
         const slotPick = appState.online.roomCode ? appState.picks[myOnlineSlot] : appState.picks[0];
         if (slotPick === w.id) {
-          card.classList.add(myOnlineSlot === 1 && appState.online.roomCode ? 'selected-p2' : 'selected-p1');
+          tile.classList.add(myOnlineSlot === 1 && appState.online.roomCode ? 'selected-p2' : 'selected-p1');
           badgeHtml = '<span class="pick-badge pick-p1">YOU</span>';
         }
       } else {
         const p2Label = appState.activeMode === 'cpu' ? 'CPU' : 'P2';
         if (p1Picked && p2Picked) {
-          card.classList.add('selected-both');
+          tile.classList.add('selected-both');
           badgeHtml = `<span class="pick-badge pick-both">P1 &amp; ${p2Label}</span>`;
         } else if (p1Picked) {
-          card.classList.add('selected-p1');
+          tile.classList.add('selected-p1');
           badgeHtml = '<span class="pick-badge pick-p1">P1</span>';
         } else if (p2Picked) {
-          card.classList.add('selected-p2');
+          tile.classList.add('selected-p2');
           badgeHtml = `<span class="pick-badge pick-p2">${p2Label}</span>`;
         }
       }
 
-      card.innerHTML = `
+      tile.innerHTML = `
         ${badgeHtml}
-        <div class="wrestler-top">
-          <span class="name-with-avatar">
-            <span class="wrestler-name" style="color:${w.primaryColor}">${w.name}</span>
-            <img class="avatar-inline avatar-card" src="${w.image}" alt="${w.name}" style="border-color:${w.primaryColor}" />
-          </span>
-          <span class="wrestler-style">${w.weightClass}</span>
+        <img class="tile-photo" src="${w.image}" alt="${w.name}" style="border-color:${w.primaryColor}" />
+        <div class="tile-name-row">
+          <span class="tile-name" style="color:${w.primaryColor}">${w.name}</span>
+          <img class="avatar-inline avatar-xs" src="${w.image}" alt="" style="border-color:${w.primaryColor}" />
         </div>
-        <div class="wrestler-nick">${w.nickname} • ${w.style}</div>
-        <div class="stat-row">
-          <span>Power</span>
-          <div class="stat-bar"><div class="stat-fill" style="width:${w.stats.power}%;background:${w.primaryColor}"></div></div>
-        </div>
-        <div class="stat-row">
-          <span>Speed</span>
-          <div class="stat-bar"><div class="stat-fill" style="width:${w.stats.speed}%;background:#00e5ff"></div></div>
-        </div>
-        <div class="stat-row">
-          <span>Tech</span>
-          <div class="stat-bar"><div class="stat-fill" style="width:${w.stats.technique}%;background:#ffe600"></div></div>
-        </div>
-        <div class="wrestler-moves">
-          <div><strong>Sig:</strong> ${w.signatureName}</div>
-          <div><strong>Finisher:</strong> ${w.finisherName}</div>
-        </div>
+        <div class="tile-style">${w.weightClass}</div>
       `;
 
-      card.addEventListener('click', () => {
+      tile.addEventListener('click', () => {
         if (appState.activeMode === 'online') {
           const targetSlot = appState.online.roomCode ? appState.online.mySlot : 0;
           appState.picks[targetSlot] = w.id;
@@ -183,15 +226,13 @@
           }
         } else {
           appState.picks[appState.pickingSlot] = w.id;
-          if (appState.activeMode === 'cpu' && appState.pickingSlot === 1) {
-            cpuOpponentSelect.value = w.id;
-          }
         }
+        updateSpotlight(w.id);
         renderRoster();
         renderMatchupPreviews();
       });
 
-      rosterGrid.appendChild(card);
+      rosterGrid.appendChild(tile);
     });
   }
 
@@ -205,7 +246,7 @@
           <strong style="color:${p1.primaryColor}">${p1.name}</strong>
           <img class="avatar-inline avatar-sm" src="${p1.image}" alt="${p1.name}" style="border-color:${p1.primaryColor}" />
         </span>
-        <span>${p1.weightClass} • YOU</span>
+        <span>YOU (P1)</span>
       </div>
       <div class="vs-pill">VS</div>
       <div class="matchup-side right">
@@ -213,7 +254,7 @@
           <strong style="color:${p2.primaryColor}">${p2.name}</strong>
           <img class="avatar-inline avatar-sm" src="${p2.image}" alt="${p2.name}" style="border-color:${p2.primaryColor}" />
         </span>
-        <span>${p2.weightClass} • CPU</span>
+        <span>CPU</span>
       </div>
     `;
 
@@ -223,7 +264,7 @@
           <strong style="color:${p1.primaryColor}">${p1.name}</strong>
           <img class="avatar-inline avatar-sm" src="${p1.image}" alt="${p1.name}" style="border-color:${p1.primaryColor}" />
         </span>
-        <span>Player 1 (WASD)</span>
+        <span>P1 (WASD)</span>
       </div>
       <div class="vs-pill">VS</div>
       <div class="matchup-side right">
@@ -231,36 +272,48 @@
           <strong style="color:${p2.primaryColor}">${p2.name}</strong>
           <img class="avatar-inline avatar-sm" src="${p2.image}" alt="${p2.name}" style="border-color:${p2.primaryColor}" />
         </span>
-        <span>Player 2 (Arrows)</span>
+        <span>P2 (Arrows)</span>
       </div>
     `;
   }
 
-  function populateCpuSelect() {
-    cpuOpponentSelect.innerHTML = '';
-    ROSTER.forEach((w) => {
-      const opt = document.createElement('option');
-      opt.value = w.id;
-      opt.textContent = `${w.name} (${w.weightClass})`;
-      cpuOpponentSelect.appendChild(opt);
-    });
-    cpuOpponentSelect.value = appState.picks[1];
-  }
-
-  function switchMode(mode) {
+  function openSelectScreen(mode) {
     appState.activeMode = mode;
-    modeTabs.forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
+    homeView.classList.add('hidden');
+    arenaView.classList.add('hidden');
+    selectView.classList.remove('hidden');
+
     Object.entries(modePanels).forEach(([k, el]) => {
       el.classList.toggle('hidden', k !== mode);
     });
-
     slotToggle.classList.toggle('hidden', mode === 'online');
-    rosterTitle.textContent = mode === 'online'
-      ? `Pick Your Online Superstar (${ROSTER.length} Available)`
-      : `Select Superstars (${ROSTER.length} Available)`;
+
+    selectModePill.textContent = mode === 'cpu'
+      ? 'PLAY • SOLO VS CPU'
+      : mode === 'local'
+        ? '2 PLAYERS • COUCH BRAWL'
+        : 'ONLINE MULTIPLAYER';
+
+    const p2Btn = slotToggle.querySelector('[data-slot="1"]');
+    if (p2Btn) {
+      p2Btn.textContent = mode === 'local' ? 'Picking: P2 (Pink)' : 'Picking: CPU Opponent';
+    }
 
     renderRoster();
     renderMatchupPreviews();
+    updateSpotlight(appState.picks[appState.pickingSlot] || appState.picks[0]);
+
+    if (showcase) {
+      showcase.resize();
+      showcase.start();
+    }
+  }
+
+  function openHomeScreen() {
+    if (showcase) showcase.pause();
+    selectView.classList.add('hidden');
+    arenaView.classList.add('hidden');
+    homeView.classList.remove('hidden');
   }
 
   function readSinglePlayerInput() {
@@ -437,6 +490,7 @@
   }
 
   function enterArena(modeLabel, initialState) {
+    if (showcase) showcase.pause();
     appState.inArena = true;
     appState.resultShown = false;
     appState.matchState = initialState;
@@ -445,7 +499,8 @@
 
     renderer.resetFX();
     resultOverlay.classList.add('hidden');
-    menuView.classList.add('hidden');
+    homeView.classList.add('hidden');
+    selectView.classList.add('hidden');
     arenaView.classList.remove('hidden');
     hudModeBadge.textContent = modeLabel;
 
@@ -481,20 +536,21 @@
       resetOnlineLobbyUI();
     }
     arenaView.classList.add('hidden');
-    menuView.classList.remove('hidden');
+    openSelectScreen(appState.activeMode);
   }
 
   function startOfflineMatch(mode) {
     AudioFX.ensureContext();
+    const lenVal = mode === 'local' ? localLengthSelect.value : matchLengthSelect.value;
     const state = Engine.createMatchState({
       mode,
       difficulty: cpuDifficultySelect.value,
-      matchLength: matchLengthSelect.value,
+      matchLength: lenVal,
       p1Id: appState.picks[0],
       p2Id: appState.picks[1]
     });
-    const lenLabel = matchLengthSelect.value === 'ironman' ? 'IRON MAN' : matchLengthSelect.value === 'standard' ? 'STANDARD' : 'CHAMPIONSHIP';
-    const label = mode === 'cpu' ? `VS CPU • ${lenLabel}` : `LOCAL 2P • ${lenLabel}`;
+    const lenLabel = lenVal === 'ironman' ? 'IRON MAN' : lenVal === 'standard' ? 'STANDARD' : 'CHAMPIONSHIP';
+    const label = mode === 'cpu' ? `VS CPU • ${lenLabel}` : `2 PLAYERS • ${lenLabel}`;
     enterArena(label, state);
   }
 
@@ -573,7 +629,7 @@
   function ensureWS(onReady) {
     const wsUrl = resolveWsUrl();
     if (!wsUrl) {
-      setOnlineStatus('Static host detected — VS CPU & Local 2P are playable! Enter a live WebSocket server URL (e.g. Render) above for Online Multiplayer.', true);
+      setOnlineStatus('Static host detected — Play & 2 Players work! Enter a live WebSocket server URL (e.g. Render) above for Online Multiplayer.', true);
       return;
     }
 
@@ -661,7 +717,7 @@
         row.innerHTML = `
           <div>
             <strong>Corner ${idx + 1}</strong>
-            <div style="font-size:0.78rem;color:var(--muted)">Waiting for challenger to join...</div>
+            <div style="font-size:0.76rem;color:var(--muted)">Waiting for challenger...</div>
           </div>
           <span class="ready-tag ready-no">EMPTY</span>
         `;
@@ -671,10 +727,9 @@
         row.innerHTML = `
           <div>
             <strong style="color:${idx === 0 ? 'var(--cyan)' : 'var(--pink)'}">${p.name} ${isMe ? '(YOU)' : ''}</strong>
-            <div class="name-with-avatar" style="font-size:0.78rem;color:var(--muted);margin-top:3px;">
+            <div class="name-with-avatar" style="font-size:0.76rem;color:var(--muted);margin-top:3px;">
               <span>${w.name}</span>
               <img class="avatar-inline avatar-sm" src="${w.image}" alt="${w.name}" style="border-color:${w.primaryColor}" />
-              <span>• ${w.weightClass}</span>
             </div>
           </div>
           <span class="ready-tag ${p.ready ? 'ready-yes' : 'ready-no'}">${p.ready ? 'READY' : 'PICKING'}</span>
@@ -722,12 +777,12 @@
         setOnlineStatus(msg.message, true);
         if (appState.inArena) {
           arenaView.classList.add('hidden');
-          menuView.classList.remove('hidden');
           appState.inArena = false;
           if (appState.rafId) {
             cancelAnimationFrame(appState.rafId);
             appState.rafId = null;
           }
+          openSelectScreen('online');
         }
         break;
 
@@ -752,22 +807,22 @@
     }
   }
 
-  // Event listeners
-  modeTabs.forEach((tab) => {
-    tab.addEventListener('click', () => switchMode(tab.dataset.mode));
+  // Event Listeners
+  heroModeCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      AudioFX.ensureContext();
+      openSelectScreen(card.dataset.mode);
+    });
   });
+
+  document.getElementById('btn-back-home').addEventListener('click', openHomeScreen);
 
   slotToggle.querySelectorAll('.slot-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       appState.pickingSlot = Number(btn.dataset.slot);
       slotToggle.querySelectorAll('.slot-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      updateSpotlight(appState.picks[appState.pickingSlot]);
     });
-  });
-
-  cpuOpponentSelect.addEventListener('change', () => {
-    appState.picks[1] = cpuOpponentSelect.value;
-    renderRoster();
-    renderMatchupPreviews();
   });
 
   document.getElementById('btn-start-cpu').addEventListener('click', () => {
@@ -803,7 +858,6 @@
     }
   });
 
-  // Online buttons
   document.getElementById('btn-create-room').addEventListener('click', () => {
     const name = onlineNameInput.value.trim() || 'Player 1';
     const wrestlerId = appState.picks[0];
@@ -856,17 +910,24 @@
     }
   });
 
-  // Modal & Mute
-  btnMute.addEventListener('click', () => {
+  function syncMuteUI() {
     const muted = AudioFX.toggleMute();
-    btnMute.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
-  });
+    const label = muted ? 'SFX: OFF' : 'SFX: ON';
+    btnMute.textContent = label;
+    btnHomeMute.textContent = label;
+  }
 
-  document.getElementById('btn-controls').addEventListener('click', () => {
+  btnMute.addEventListener('click', syncMuteUI);
+  btnHomeMute.addEventListener('click', syncMuteUI);
+
+  function openGuideModal() {
     appState.pendingMatchLaunch = null;
     guideStartFooter.classList.add('hidden');
     controlsModal.classList.remove('hidden');
-  });
+  }
+
+  document.getElementById('btn-controls').addEventListener('click', openGuideModal);
+  document.getElementById('btn-home-controls').addEventListener('click', openGuideModal);
   document.getElementById('btn-close-modal').addEventListener('click', () => {
     appState.pendingMatchLaunch = null;
     controlsModal.classList.add('hidden');
@@ -880,7 +941,6 @@
     }
   });
 
-  // Keyboard listeners
   const GAME_KEYS = new Set([
     'KeyW', 'KeyA', 'KeyS', 'KeyD',
     'KeyF', 'KeyG', 'KeyH', 'KeyR', 'KeyT',
@@ -916,7 +976,6 @@
     }
   });
 
-  // On-screen buttons
   document.querySelectorAll('.pad-btn').forEach((btn) => {
     const action = btn.dataset.action;
     const setVal = (val) => {
@@ -935,14 +994,13 @@
   });
 
   // Init
-  populateCpuSelect();
   renderRoster();
   renderMatchupPreviews();
 
   const params = new URLSearchParams(window.location.search);
   const inviteRoom = params.get('room');
   if (inviteRoom && inviteRoom.trim().length === 4) {
-    switchMode('online');
+    openSelectScreen('online');
     joinCodeInput.value = inviteRoom.trim().toUpperCase();
     setOnlineStatus(`Ready to join invited room ${joinCodeInput.value}`);
   }

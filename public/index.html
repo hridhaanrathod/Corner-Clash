@@ -11,116 +11,159 @@
 </head>
 <body>
   <div id="app">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-badge">CC</span>
-        <div>
-          <h1>CORNER CLASH</h1>
-          <p class="subtitle">3D WebGL Wrestling • 10 Superstars • Solo • Local 2P • Online Multiplayer</p>
+    <!-- SCREEN 1: HERO TITLE & 3 MODE OPTIONS -->
+    <section id="home-view" class="home-stage">
+      <div class="home-spotlights" aria-hidden="true">
+        <div class="beam beam-left"></div>
+        <div class="beam beam-right"></div>
+      </div>
+
+      <header class="home-header">
+        <div class="brand-pill">3D WEBGL WRESTLING CHAMPIONSHIP</div>
+        <h1 class="hero-title">CORNER <span>CLASH</span></h1>
+        <p class="hero-sub">10 Legendary Superstars • Real-Time 3D Ring • Photo-Mapped Fighters • Online PvP</p>
+      </header>
+
+      <div class="hero-modes">
+        <button class="hero-mode-card card-play" data-mode="cpu" type="button">
+          <span class="mode-kicker">1 PLAYER • SOLO</span>
+          <h2>PLAY</h2>
+          <p>Challenge the CPU in Standard, Championship, or Iron Man main events.</p>
+          <span class="mode-cta">ENTER ARENA →</span>
+        </button>
+
+        <button class="hero-mode-card card-local" data-mode="local" type="button">
+          <span class="mode-kicker">SAME KEYBOARD</span>
+          <h2>2 PLAYERS</h2>
+          <p>Head-to-head couch brawl with P1 (WASD) vs P2 (Arrow Keys).</p>
+          <span class="mode-cta">LOCAL VERSUS →</span>
+        </button>
+
+        <button class="hero-mode-card card-online" data-mode="online" type="button">
+          <span class="mode-kicker">LIVE WEBSOCKET PVP</span>
+          <h2>ONLINE MULTIPLAYER</h2>
+          <p>Quick Match or create a 4-letter Room Code to battle friends live.</p>
+          <span class="mode-cta">GO ONLINE →</span>
+        </button>
+      </div>
+
+      <footer class="home-footer">
+        <button id="btn-home-controls" class="btn btn-glass" type="button">How to Play &amp; Controls</button>
+        <button id="btn-home-mute" class="btn btn-glass" type="button">SFX: ON</button>
+      </footer>
+    </section>
+
+    <!-- SCREEN 2: WWE SUPERSTAR SELECTION STAGE WITH LIVE 3D ANIMATED BACKGROUND -->
+    <section id="select-view" class="select-stage hidden">
+      <!-- Live Animated 3D Superstar Entrance Background -->
+      <canvas id="showcase-3d-canvas" class="showcase-bg"></canvas>
+      <canvas id="showcase-fx-canvas" class="showcase-fx"></canvas>
+      <div class="showcase-vignette"></div>
+
+      <!-- Top Bar -->
+      <header class="select-topbar">
+        <div class="select-left-nav">
+          <button id="btn-back-home" class="btn btn-glass" type="button">← Modes</button>
+          <span id="select-mode-pill" class="mode-pill">PLAY • SOLO</span>
         </div>
-      </div>
-      <div class="topbar-actions">
-        <button id="btn-controls" class="btn btn-ghost" type="button">How to Play / Controls</button>
-        <button id="btn-mute" class="btn btn-ghost" type="button">SFX: ON</button>
-      </div>
-    </header>
+        <div class="select-brand-mini">CORNER CLASH</div>
+        <div class="select-right-nav">
+          <button id="btn-controls" class="btn btn-glass" type="button">Controls</button>
+          <button id="btn-mute" class="btn btn-glass" type="button">SFX: ON</button>
+        </div>
+      </header>
 
-    <!-- MENU / LOCKER ROOM VIEW -->
-    <main id="menu-view" class="panel-shell">
-      <section class="mode-tabs" role="tablist">
-        <button class="mode-tab active" data-mode="cpu" type="button">VS CPU (Solo)</button>
-        <button class="mode-tab" data-mode="local" type="button">Local 2P (Same Keyboard)</button>
-        <button class="mode-tab" data-mode="online" type="button">Online Multiplayer</button>
-      </section>
-
-      <div class="setup-grid">
-        <!-- Roster Cards -->
-        <section class="card roster-section">
-          <div class="section-head">
-            <div>
-              <h2 id="roster-title">Select Superstar (10 Available)</h2>
-              <p class="roster-sub">Click a card to assign fighter</p>
-            </div>
-            <div id="slot-toggle" class="slot-toggle">
-              <button class="slot-btn active" data-slot="0" type="button">Picking: P1 (Blue)</button>
-              <button class="slot-btn" data-slot="1" type="button">Picking: P2 / CPU (Pink)</button>
-            </div>
+      <!-- Main Overlay Content (Left Spotlight Info + Right Match Card) -->
+      <div class="select-middle">
+        <!-- Left: Active Superstar Bio & Stats -->
+        <aside id="spotlight-panel" class="glass-panel spotlight-panel">
+          <div class="spotlight-kicker" id="spot-weight">HEAVYWEIGHT</div>
+          <div class="spotlight-title-row">
+            <h2 id="spot-name">THE UNDERTAKER</h2>
+            <img id="spot-avatar" class="avatar-inline avatar-spot" src="./assets/wrestlers/undertaker.webp" alt="Superstar" />
           </div>
-          <div id="roster-grid" class="roster-grid"></div>
-        </section>
+          <p id="spot-nick" class="spotlight-nick">The Phenom • Deadman / Power</p>
+          <p id="spot-taunt" class="spotlight-taunt">"Rest... in... peace."</p>
 
-        <!-- Match Settings / Online Lobby Panel -->
-        <aside class="card match-panel">
-          <!-- CPU Options -->
+          <div id="spot-stats" class="spot-stats"></div>
+
+          <div class="spot-moves">
+            <div><span>SIGNATURE</span><strong id="spot-sig">Chokeslam</strong></div>
+            <div><span>FINISHER</span><strong id="spot-fin">Tombstone Piledriver</strong></div>
+          </div>
+        </aside>
+
+        <!-- Right: Match Setup / Online Lobby -->
+        <aside class="glass-panel match-setup-panel">
+          <div id="slot-toggle" class="slot-toggle">
+            <button class="slot-btn active" data-slot="0" type="button">Picking: P1 (You)</button>
+            <button class="slot-btn" data-slot="1" type="button">Picking: Opponent</button>
+          </div>
+
+          <!-- CPU Panel -->
           <div id="panel-cpu" class="mode-panel">
-            <h2>Solo Championship Match</h2>
             <div class="matchup-preview" id="cpu-matchup"></div>
 
-            <label class="field-label" for="cpu-opponent">Opponent Wrestler</label>
-            <select id="cpu-opponent" class="select-input"></select>
-
-            <label class="field-label" for="cpu-difficulty">AI Difficulty</label>
-            <select id="cpu-difficulty" class="select-input">
-              <option value="rookie">Rookie (Warmup)</option>
-              <option value="pro" selected>Pro (Balanced)</option>
-              <option value="champion">Champion (Relentless)</option>
-            </select>
-
-            <label class="field-label" for="match-length-select">Match Length</label>
-            <select id="match-length-select" class="select-input">
-              <option value="standard">Standard (Fast Brawl)</option>
-              <option value="championship" selected>Championship (Long Main Event)</option>
-              <option value="ironman">Iron Man (Epic Marathon)</option>
-            </select>
-
-            <div class="quick-guide-box">
-              <strong>Quick Controls</strong>
-              <span>Move: <code>WASD</code>/<code>Arrows</code> • Strike: <code>F</code> • Grapple/Pin: <code>G</code> • Heavy/Finisher: <code>H</code> • Block/Dash: <code>R</code>/<code>Space</code> • Taunt: <code>T</code></span>
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="cpu-difficulty">AI Difficulty</label>
+                <select id="cpu-difficulty" class="select-input">
+                  <option value="rookie">Rookie</option>
+                  <option value="pro" selected>Pro (Balanced)</option>
+                  <option value="champion">Champion</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="match-length-select">Match Length</label>
+                <select id="match-length-select" class="select-input">
+                  <option value="standard">Standard</option>
+                  <option value="championship" selected>Championship (Long)</option>
+                  <option value="ironman">Iron Man (Epic)</option>
+                </select>
+              </div>
             </div>
 
-            <button id="btn-start-cpu" class="btn btn-primary btn-lg" type="button">RING THE BELL</button>
+            <button id="btn-start-cpu" class="btn btn-primary btn-lg btn-glow" type="button">RING THE BELL — FIGHT!</button>
           </div>
 
-          <!-- Local 2P Options -->
+          <!-- Local 2P Panel -->
           <div id="panel-local" class="mode-panel hidden">
-            <h2>Couch 2-Player Brawl</h2>
             <div class="matchup-preview" id="local-matchup"></div>
+
+            <label class="field-label" for="local-length-select">Match Length</label>
+            <select id="local-length-select" class="select-input">
+              <option value="standard">Standard</option>
+              <option value="championship" selected>Championship (Long)</option>
+              <option value="ironman">Iron Man (Epic)</option>
+            </select>
+
             <div class="controls-mini">
-              <div>
-                <strong class="p1-text">Player 1</strong>
-                <span>Move: <code>WASD</code> • Strike: <code>F</code> • Grapple/Pin: <code>G</code> • Heavy/Finisher: <code>H</code> • Block/Dash: <code>R</code> • Taunt: <code>T</code></span>
-              </div>
-              <div>
-                <strong class="p2-text">Player 2</strong>
-                <span>Move: <code>Arrows</code> • Strike: <code>J</code> • Grapple/Pin: <code>K</code> • Heavy/Finisher: <code>L</code> • Block/Dash: <code>I</code> • Taunt: <code>U</code></span>
-              </div>
+              <div><strong class="p1-text">P1:</strong> <code>WASD</code> + <code>F</code> Strike / <code>G</code> Pin / <code>H</code> Finisher / <code>R</code> Block</div>
+              <div><strong class="p2-text">P2:</strong> <code>Arrows</code> + <code>J</code> Strike / <code>K</code> Pin / <code>L</code> Finisher / <code>I</code> Block</div>
             </div>
-            <button id="btn-start-local" class="btn btn-primary btn-lg" type="button">START 2P MATCH</button>
+            <button id="btn-start-local" class="btn btn-primary btn-lg btn-glow" type="button">START 2P BRAWL!</button>
           </div>
 
-          <!-- Online Multiplayer Options -->
+          <!-- Online Panel -->
           <div id="panel-online" class="mode-panel hidden">
-            <h2>Online Arena Lobby</h2>
-            <div id="online-status" class="status-pill">Connecting when you join or create a room</div>
+            <div id="online-status" class="status-pill">Ready for Online Matchmaking</div>
 
             <div id="online-connect-box">
               <label class="field-label" for="online-name">Your Ring Name</label>
-              <input id="online-name" class="text-input" type="text" maxlength="18" placeholder="Main Event Star" value="Challenger" />
+              <input id="online-name" class="text-input" type="text" maxlength="18" value="Challenger" />
 
-              <label class="field-label" for="online-server-url">Multiplayer Server URL (leave blank for this host)</label>
-              <input id="online-server-url" class="text-input" type="text" placeholder="wss://your-app.onrender.com (optional)" />
+              <label class="field-label" for="online-server-url">Server URL (blank = current host)</label>
+              <input id="online-server-url" class="text-input" type="text" placeholder="wss://your-app.onrender.com" />
 
               <div class="online-actions">
                 <button id="btn-quick-match" class="btn btn-primary" type="button">Quick Match</button>
-                <button id="btn-create-room" class="btn btn-accent" type="button">Create Private Room</button>
+                <button id="btn-create-room" class="btn btn-accent" type="button">Create Room</button>
               </div>
 
               <div class="divider"><span>OR JOIN WITH CODE</span></div>
-
               <div class="join-row">
                 <input id="join-code-input" class="text-input code-input" type="text" maxlength="4" placeholder="ABCD" />
-                <button id="btn-join-room" class="btn btn-secondary" type="button">Join Room</button>
+                <button id="btn-join-room" class="btn btn-secondary" type="button">Join</button>
               </div>
             </div>
 
@@ -130,22 +173,29 @@
                   <span class="room-label">ROOM CODE</span>
                   <strong id="lobby-room-code" class="room-code">----</strong>
                 </div>
-                <button id="btn-copy-invite" class="btn btn-ghost" type="button">Copy Invite Link</button>
+                <button id="btn-copy-invite" class="btn btn-glass" type="button">Copy Invite Link</button>
               </div>
-
               <div id="lobby-players" class="lobby-players"></div>
-
               <div class="lobby-footer">
                 <button id="btn-toggle-ready" class="btn btn-primary btn-lg" type="button">READY UP</button>
-                <button id="btn-leave-room" class="btn btn-ghost" type="button">Leave Room</button>
+                <button id="btn-leave-room" class="btn btn-glass" type="button">Leave Room</button>
               </div>
             </div>
           </div>
         </aside>
       </div>
-    </main>
 
-    <!-- ARENA GAMEPLAY VIEW -->
+      <!-- Bottom WWE Superstar Roster Dock -->
+      <div class="roster-dock-wrap">
+        <div class="roster-dock-head">
+          <span>SELECT WWE SUPERSTAR</span>
+          <small>Click a superstar to preview their live 3D entrance</small>
+        </div>
+        <div id="roster-grid" class="roster-dock"></div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: 3D ARENA GAMEPLAY VIEW -->
     <main id="arena-view" class="arena-shell hidden">
       <div class="hud-bar">
         <div class="hud-fighter hud-p1">
@@ -154,7 +204,7 @@
               <span id="hud-p1-name" class="hud-name">PLAYER 1</span>
               <img id="hud-p1-avatar" class="avatar-inline avatar-hud" alt="" />
             </span>
-            <span id="hud-p1-hp-text" class="hud-hp-num">245 / 245</span>
+            <span id="hud-p1-hp-text" class="hud-hp-num">500 / 500</span>
           </div>
           <div class="bar-track hp-track">
             <div id="hud-p1-hp" class="bar-fill hp-fill-p1"></div>
@@ -173,12 +223,12 @@
         <div class="hud-center">
           <div id="hud-mode-badge" class="mode-badge">VS CPU</div>
           <div id="hud-timer" class="match-clock">00:00</div>
-          <button id="btn-exit-match" class="btn btn-xs btn-ghost" type="button">Exit</button>
+          <button id="btn-exit-match" class="btn btn-xs btn-glass" type="button">Exit</button>
         </div>
 
         <div class="hud-fighter hud-p2">
           <div class="hud-name-row">
-            <span id="hud-p2-hp-text" class="hud-hp-num">235 / 235</span>
+            <span id="hud-p2-hp-text" class="hud-hp-num">500 / 500</span>
             <span class="name-with-avatar">
               <span id="hud-p2-name" class="hud-name">PLAYER 2</span>
               <img id="hud-p2-avatar" class="avatar-inline avatar-hud" alt="" />
@@ -199,13 +249,11 @@
         </div>
       </div>
 
-      <!-- Live Ring Coach Tip -->
       <div id="ring-coach-bar" class="ring-coach-bar">
         <span class="coach-tag">RING COACH</span>
         <span id="ring-coach-text">Walk close and press G to Grapple, or F for a 3-hit Strike Combo!</span>
       </div>
 
-      <!-- Canvas Stage -->
       <div class="stage-wrap">
         <canvas id="arena-canvas" width="1280" height="720"></canvas>
 
@@ -217,14 +265,13 @@
             <div id="result-stats" class="result-stats"></div>
             <div class="result-actions">
               <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">REMATCH</button>
-              <button id="btn-back-menu" class="btn btn-ghost" type="button">Back to Locker Room</button>
+              <button id="btn-back-menu" class="btn btn-glass" type="button">Back to Superstar Select</button>
             </div>
             <p id="rematch-status" class="rematch-status"></p>
           </div>
         </div>
       </div>
 
-      <!-- Bottom Controls Strip & Touch/Mouse Pad -->
       <div class="controls-bar">
         <div id="controls-hint" class="controls-hint">
           <span><strong>Move:</strong> WASD / Arrows</span>
@@ -252,14 +299,14 @@
             <span class="guide-badge">FIRST MATCH RING GUIDE</span>
             <h2>How to Control &amp; Win in the Ring</h2>
           </div>
-          <button id="btn-close-modal" class="btn btn-ghost" type="button">Close</button>
+          <button id="btn-close-modal" class="btn btn-glass" type="button">Close</button>
         </div>
         <div class="modal-body">
           <div class="keycap-strip">
             <div class="keycap-box"><kbd>W A S D</kbd><span>Move (or Arrows)</span></div>
-            <div class="keycap-box"><kbd>F</kbd><span>Strike / Slam</span></div>
+            <div class="keycap-box"><kbd>F</kbd><span>Strike / Elbow Drop</span></div>
             <div class="keycap-box"><kbd>G</kbd><span>Grapple / Pin</span></div>
-            <div class="keycap-box"><kbd>H</kbd><span>Heavy / Top Rope / Finisher</span></div>
+            <div class="keycap-box"><kbd>H</kbd><span>Heavy / Sub / Finisher</span></div>
             <div class="keycap-box"><kbd>R</kbd> / <kbd>Space</kbd><span>Block / Dash</span></div>
             <div class="keycap-box"><kbd>T</kbd><span>Taunt (+Hype)</span></div>
           </div>
@@ -267,19 +314,19 @@
           <div class="move-list-grid">
             <div class="move-item">
               <strong>1. Strikes &amp; Running Clothesline</strong>
-              <p>Tap <code>F</code> three times for a 3-hit knockdown combo. Hold movement + tap <code>R</code> (or <code>Space</code>) to Dash, then press <code>F</code> or <code>H</code> for a Running Clothesline!</p>
+              <p>Tap <code>F</code> three times for a 3-hit knockdown combo. Move + tap <code>R</code>/<code>Space</code> to Dash, then press <code>F</code> or <code>H</code> for a Running Clothesline!</p>
             </div>
             <div class="move-item">
               <strong>2. Realistic Grapples &amp; Irish Whip</strong>
-              <p>Walk close and press <code>G</code> to lock up. While locked up: press <code>F</code> for a Body Slam, <code>G + Left/Right</code> to Irish Whip them into the ropes, or <code>H</code> for your Signature Move (Chokeslam, Superman Punch, Suplex City)!</p>
+              <p>Walk close and press <code>G</code> to lock up. In lockup: <code>F</code> = Body Slam, <code>G + Left/Right</code> = Irish Whip into ropes, <code>H</code> = Signature Move!</p>
             </div>
             <div class="move-item">
               <strong>3. Block, Parry &amp; Top Rope Dives</strong>
-              <p>Hold <code>R</code> to guard — tap <code>R</code> right before impact to <strong>Parry Reverse</strong>! Walk into any corner post and press <code>H</code> to climb the turnbuckle, then <code>F</code> or <code>H</code> to fly!</p>
+              <p>Hold <code>R</code> to guard — tap <code>R</code> right before impact to <strong>Parry Reverse</strong>! At any corner post press <code>H</code> to climb, then <code>F</code> or <code>H</code> to dive!</p>
             </div>
             <div class="move-item">
-              <strong>4. Finishers, Submissions &amp; 1-2-3 Pinfall</strong>
-              <p>Fill <strong>Hype to 100%</strong> (<code>T</code> Taunts &amp; big moves) and press <code>H</code> close for your <strong>Finisher</strong>! When an opponent is down: <code>F</code> = Elbow Drop, <code>H</code> = Submission Hold, <code>G</code> = Cover for 1-2-3 Pinfall!</p>
+              <strong>4. Finishers, Submissions &amp; Pinfall</strong>
+              <p>At <strong>100% Hype</strong>, press <code>H</code> close for your <strong>Finisher</strong>! Over a downed opponent: <code>F</code> = Elbow Drop, <code>H</code> = Submission Hold, <code>G</code> = 1-2-3 Pinfall!</p>
             </div>
           </div>
 
@@ -299,6 +346,7 @@
   <script src="./shared/engine.js"></script>
   <script src="./audio.js"></script>
   <script type="module" src="./renderer3d.js"></script>
+  <script type="module" src="./showcase.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
