@@ -28,6 +28,7 @@
   const spotNick = document.getElementById('spot-nick');
   const spotTaunt = document.getElementById('spot-taunt');
   const spotThemePill = document.getElementById('spot-theme-pill');
+  const customThemeInput = document.getElementById('custom-theme-input');
   const spotStats = document.getElementById('spot-stats');
   const spotSig = document.getElementById('spot-sig');
   const spotFin = document.getElementById('spot-fin');
@@ -1019,6 +1020,28 @@
   };
   window.addEventListener('pointerdown', unlockAudioOnce);
   window.addEventListener('keydown', unlockAudioOnce);
+
+  // Auto-discover custom theme MP3s if hosted on Node server
+  if (window.location.protocol !== 'file:' && !window.location.hostname.endsWith('github.io')) {
+    fetch('./api/themes').then((r) => (r.ok ? r.json() : null)).then((data) => {
+      if (data && data.themes && AudioFX.setCustomThemeUrl) {
+        Object.entries(data.themes).forEach(([id, url]) => AudioFX.setCustomThemeUrl(id, url));
+      }
+    }).catch(() => {});
+  }
+
+  if (customThemeInput) {
+    customThemeInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      const id = appState.spotlightId;
+      AudioFX.setCustomThemeUrl(id, objUrl);
+      AudioFX.playSuperstarTheme(id, true);
+      if (spotThemePill) spotThemePill.textContent = `♪ THEME: ${file.name.replace(/\.[^.]+$/, '')}`;
+      customThemeInput.value = '';
+    });
+  }
 
   renderRoster();
   renderMatchupPreviews();

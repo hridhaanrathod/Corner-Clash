@@ -18,6 +18,9 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
   '.ico': 'image/x-icon'
 };
 
@@ -266,6 +269,23 @@ function cleanupClientFromRoom(ws) {
 
 const server = http.createServer((req, res) => {
   const reqUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+
+  if (reqUrl.pathname === '/api/themes') {
+    const themesDir = path.join(PUBLIC_DIR, 'assets', 'themes');
+    const found = {};
+    if (fs.existsSync(themesDir)) {
+      for (const file of fs.readdirSync(themesDir)) {
+        const ext = path.extname(file).toLowerCase();
+        if (['.mp3', '.ogg', '.wav'].includes(ext)) {
+          const id = path.basename(file, ext).toLowerCase();
+          found[id] = `./assets/themes/${file}`;
+        }
+      }
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify({ themes: found }));
+    return;
+  }
 
   if (reqUrl.pathname === '/api/health') {
     const publicRooms = Array.from(rooms.values())

@@ -423,6 +423,14 @@ h1, h2, h3, .hero-title, .select-brand-mini, .hud-name, .match-clock, .room-code
   color: #dbeafe;
 }
 
+.theme-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
 .theme-pill {
   display: inline-flex;
   align-items: center;
@@ -436,7 +444,22 @@ h1, h2, h3, .hero-title, .select-brand-mini, .hud-name, .match-clock, .room-code
   border: 1px solid rgba(0, 229, 255, 0.35);
   border-radius: 99px;
   padding: 3px 10px;
-  margin-bottom: 12px;
+}
+
+.theme-upload-btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--gold);
+  background: rgba(255, 230, 0, 0.12);
+  border: 1px solid rgba(255, 230, 0, 0.38);
+  border-radius: 99px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.theme-upload-btn:hover {
+  background: rgba(255, 230, 0, 0.24);
 }
 
 .spot-stats {
