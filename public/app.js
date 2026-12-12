@@ -450,6 +450,11 @@
   }
 
   function updateCoachTip(state) {
+    if (state.entrance && state.entrance.active) {
+      const f = state.fighters[state.entrance.slot];
+      ringCoachText.textContent = `${f.name} is arriving at the ring! Listen to the crowd roar — press Space to skip.`;
+      return;
+    }
     const mySlot = appState.activeMode === 'online' ? appState.online.mySlot : 0;
     const me = state.fighters[mySlot];
     const opp = state.fighters[1 - mySlot];
@@ -582,6 +587,8 @@
     const f = state.fighters[slot];
     const profile = getWrestler(f.profileId);
     AudioFX.playSuperstarTheme(f.profileId, true);
+    if (AudioFX.startCrowdBed) AudioFX.startCrowdBed(0.11);
+    AudioFX.crowdRoar(2.0, 0.28);
     if (renderer.spawnPyro) {
       renderer.spawnPyro(profile.pyroColor || profile.primaryColor);
     }
@@ -606,9 +613,10 @@
       appState.matchState.entrance = null;
     }
     entranceBanner.classList.add('hidden');
+    if (AudioFX.setCrowdBedLevel) AudioFX.setCrowdBedLevel(0.055);
     AudioFX.startMusic('fight');
     AudioFX.bell(1);
-    AudioFX.crowdRoar(0.9, 0.18);
+    AudioFX.crowdRoar(1.1, 0.22);
   }
 
   function enterArena(modeLabel, initialState) {
@@ -627,16 +635,17 @@
     arenaView.classList.remove('hidden');
     hudModeBadge.textContent = modeLabel;
 
-    // Start Pre-Match Entrance with P1 & P2 theme songs!
+    // Start Pre-Match Entrance with P1 & P2 theme songs and cheering crowd!
     const isOnline = appState.activeMode === 'online';
     appState.entrance = {
       active: true,
       slot: 0,
       timer: 0,
-      duration: isOnline ? 1.9 : 3.8,
+      duration: isOnline ? 3.0 : 4.8,
       onlineMode: isOnline,
       playedSlot0: true,
-      playedSlot1: false
+      playedSlot1: false,
+      ringPyroDone: false
     };
     initialState.entrance = { active: true, slot: 0, progress: 0 };
     beginEntranceSlot(initialState, 0);
@@ -666,6 +675,7 @@
     appState.inArena = false;
     appState.entrance = null;
     entranceBanner.classList.add('hidden');
+    if (AudioFX.stopCrowdBed) AudioFX.stopCrowdBed();
     if (appState.rafId) {
       cancelAnimationFrame(appState.rafId);
       appState.rafId = null;
@@ -719,11 +729,18 @@
     if (appState.activeMode === 'online') {
       if (appState.matchState.phase === 'INTRO') {
         const rem = Math.max(0, appState.matchState.phaseTimer || 0);
-        const slot = rem > 1.9 ? 0 : 1;
-        const progress = slot === 0 ? (3.8 - rem) / 1.9 : (1.9 - rem) / 1.9;
+        const slot = rem > 3.0 ? 0 : 1;
+        const progress = slot === 0 ? (6.0 - rem) / 3.0 : (3.0 - rem) / 3.0;
         if (slot === 1 && appState.entrance && !appState.entrance.playedSlot1) {
           appState.entrance.playedSlot1 = true;
+          appState.entrance.ringPyroDone = false;
           beginEntranceSlot(appState.matchState, 1);
+        }
+        if (progress >= 0.8 && appState.entrance && !appState.entrance.ringPyroDone) {
+          appState.entrance.ringPyroDone = true;
+          const f = appState.matchState.fighters[slot];
+          if (renderer.spawnPyro) renderer.spawnPyro(f.pyroColor || f.primaryColor);
+          AudioFX.crowdRoar(1.4, 0.25);
         }
         appState.matchState.entrance = { active: true, slot, progress };
       } else if (appState.entrance) {
@@ -740,10 +757,18 @@
       // Offline Pre-Match Entrance Sequence (P1 -> P2 -> Bell)
       const ent = appState.entrance;
       ent.timer += frameDt;
+      const prog = Math.min(1, ent.timer / ent.duration);
+      if (prog >= 0.8 && !ent.ringPyroDone) {
+        ent.ringPyroDone = true;
+        const f = appState.matchState.fighters[ent.slot];
+        if (renderer.spawnPyro) renderer.spawnPyro(f.pyroColor || f.primaryColor);
+        AudioFX.crowdRoar(1.5, 0.26);
+      }
       if (ent.timer >= ent.duration) {
         if (ent.slot === 0) {
           ent.slot = 1;
           ent.timer = 0;
+          ent.ringPyroDone = false;
           beginEntranceSlot(appState.matchState, 1);
         } else {
           finishEntrance();

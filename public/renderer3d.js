@@ -1042,6 +1042,7 @@ export class ArenaRenderer3D {
       trx: rig.torsoPivot.rotation.x,
       try: rig.torsoPivot.rotation.y,
       trz: rig.torsoPivot.rotation.z,
+      hx: rig.headGroup.rotation.z,
       lasz: rig.leftArm.shoulder.rotation.z,
       laez: rig.leftArm.elbow.rotation.z,
       rasx: rig.rightArm.shoulder.rotation.x,
@@ -1070,6 +1071,7 @@ export class ArenaRenderer3D {
     rig.bodyRoot.rotation.set(prev.brx, prev.bry, prev.brz);
     rig.hips.position.y = prev.hy;
     rig.torsoPivot.rotation.set(prev.trx, prev.try, prev.trz);
+    rig.headGroup.rotation.z = prev.hx;
     rig.leftArm.shoulder.rotation.z = prev.lasz;
     rig.leftArm.elbow.rotation.z = prev.laez;
     rig.rightArm.shoulder.rotation.x = prev.rasx;
@@ -1084,7 +1086,13 @@ export class ArenaRenderer3D {
   poseFighterRig(rig, f, opp) {
     const p = to3D(f.x, f.y, f.z);
     rig.root.position.copy(p);
-    rig.root.rotation.set(0, f.facing >= 0 ? 0 : Math.PI, 0);
+    const targetRotY = f.facing >= 0 ? 0 : Math.PI;
+    if (typeof rig.curRotY !== 'number') rig.curRotY = targetRotY;
+    let diff = targetRotY - rig.curRotY;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    rig.curRotY += diff * 0.28;
+    rig.root.rotation.set(0, rig.curRotY, 0);
 
     // Reset neutral rig joints
     rig.bodyRoot.position.set(0, 0, 0);
@@ -1571,6 +1579,23 @@ export class ArenaRenderer3D {
     }
   }
 
+  animateCrowd(cheerSpeed) {
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < this.crowdData.length; i += 1) {
+      const c = this.crowdData[i];
+      const bob = Math.sin(this.time * cheerSpeed + c.phase) * (cheerSpeed > 6 ? 0.22 : 0.12);
+      dummy.position.set(c.x, c.y + bob, c.z);
+      dummy.updateMatrix();
+      this.crowdBodies.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(c.x, c.y + 0.52 + bob, c.z);
+      dummy.updateMatrix();
+      this.crowdHeads.setMatrixAt(i, dummy.matrix);
+    }
+    this.crowdBodies.instanceMatrix.needsUpdate = true;
+    this.crowdHeads.instanceMatrix.needsUpdate = true;
+  }
+
   render(state) {
     const r0 = this.ensureFighterRig(0, state.fighters[0]);
     const r1 = this.ensureFighterRig(1, state.fighters[1]);
@@ -1584,41 +1609,49 @@ export class ArenaRenderer3D {
       const activeFighter = state.fighters[eSlot];
       const waitingFighter = state.fighters[1 - eSlot];
 
-      // Hide P2 until their entrance starts; P1 stands in corner during P2's entrance
       waitingRig.root.visible = eSlot === 1;
       if (eSlot === 1) {
         this.poseFighterRig(waitingRig, waitingFighter, activeFighter);
+        this.smoothRigJoints(waitingRig, waitingFighter);
       }
 
       activeRig.root.visible = true;
       const targetPos = to3D(activeFighter.x, activeFighter.y, 0);
       let curX = 0;
-      let curY = -1.0;
-      let curZ = -16.5;
+      let curY = -1.05;
+      let curZ = -16.8;
 
-      if (p < 0.55) {
-        // Walking down entrance ramp
-        const tWalk = p / 0.55;
-        curZ = -16.5 + tWalk * 9.5; // -16.5 -> -7.0
+      if (p < 0.16) {
+        // Stage arrival pose in front of Titantron!
+        this.poseFighterRig(activeRig, { ...activeFighter, state: 'TAUNT', animTime: this.time, facing: 1 }, waitingFighter);
+        activeRig.root.position.set(0, -1.05, -16.8);
+        activeRig.root.rotation.y = -Math.PI / 2;
+      } else if (p < 0.62) {
+        // Walking down the 3D Entrance Ramp while crowd cheers!
+        const tWalk = (p - 0.16) / 0.46;
+        curZ = -16.8 + tWalk * 9.8; // -16.8 -> -7.0
         curY = -1.05 + tWalk * 1.05;
         this.poseFighterRig(activeRig, { ...activeFighter, state: 'MOVE', animTime: this.time, facing: 1 }, waitingFighter);
+        this.smoothRigJoints(activeRig, { ...activeFighter, state: 'MOVE' });
         activeRig.root.position.set(0, curY, curZ);
-        activeRig.root.rotation.y = -Math.PI / 2; // Facing forward down ramp toward ring!
-      } else if (p < 0.8) {
-        // Stepping into ring toward corner spot
-        const tRing = (p - 0.55) / 0.25;
+        activeRig.root.rotation.y = -Math.PI / 2;
+      } else if (p < 0.80) {
+        // Stepping over the top ring rope into the ring!
+        const tRing = (p - 0.62) / 0.18;
         curX = targetPos.x * tRing;
         curZ = -7.0 + (targetPos.z - (-7.0)) * tRing;
-        curY = Math.sin(tRing * Math.PI) * 0.8;
+        curY = Math.sin(tRing * Math.PI) * 2.85;
         this.poseFighterRig(activeRig, { ...activeFighter, state: 'MOVE', animTime: this.time, facing: eSlot === 0 ? -1 : 1 }, waitingFighter);
         activeRig.root.position.set(curX, curY, curZ);
       } else {
-        // Signature taunt in ring with pyro!
+        // Signature taunt in the ring with pyro blast!
         curX = targetPos.x;
         curY = 0;
         curZ = targetPos.z;
         this.poseFighterRig(activeRig, { ...activeFighter, state: 'TAUNT', facing: eSlot === 0 ? 1 : -1 }, waitingFighter);
+        this.smoothRigJoints(activeRig, { ...activeFighter, state: 'TAUNT' });
         activeRig.root.position.set(curX, 0, curZ);
+        activeRig.root.rotation.y = eSlot === 0 ? -0.35 : Math.PI + 0.35;
       }
 
       const col = activeFighter.pyroColor || activeFighter.primaryColor || '#00e5ff';
@@ -1628,19 +1661,23 @@ export class ArenaRenderer3D {
       this.spotCyan.target.position.set(curX, 1.0, curZ);
       this.spotPink.target.position.set(curX, 1.0, curZ);
 
+      this.animateCrowd(9.5);
       this.poseReferee(state.referee);
       if (this.time - this.lastTronUpdate >= 0.065 || this.lastTronUpdate === 0) {
         this.lastTronUpdate = this.time;
         this.updateTitantron(state);
       }
 
-      // Sweeping Entrance Camera following superstar down the ramp!
-      const camTargetX = curX * 0.5 + 2.8;
-      const camTargetY = 2.6 + (1 - p) * 1.1;
-      const camTargetZ = curZ + 5.8;
-      this.camera.position.x += (camTargetX - this.camera.position.x) * 0.12;
-      this.camera.position.y += (camTargetY - this.camera.position.y) * 0.12;
-      this.camera.position.z += (camTargetZ - this.camera.position.z) * 0.12;
+      const camTargetX = curX * 0.55 + 2.6;
+      const camTargetY = 2.4 + (1 - p) * 0.9;
+      const camTargetZ = curZ + 5.6;
+      if (p < 0.04) {
+        this.camera.position.set(camTargetX, camTargetY, camTargetZ);
+      } else {
+        this.camera.position.x += (camTargetX - this.camera.position.x) * 0.14;
+        this.camera.position.y += (camTargetY - this.camera.position.y) * 0.14;
+        this.camera.position.z += (camTargetZ - this.camera.position.z) * 0.14;
+      }
       this.camera.lookAt(curX, 1.45, curZ);
 
       this.renderer.render(this.scene, this.camera);
@@ -1671,22 +1708,9 @@ export class ArenaRenderer3D {
       flexRope(this.ropes.right[i], rFlex, -1);
     }
 
-    const dummy = new THREE.Object3D();
     const hypeMax = Math.max(state.fighters[0].hype, state.fighters[1].hype);
     const cheerSpeed = state.referee.count >= 2 || hypeMax >= 100 ? 9 : 3.2;
-    for (let i = 0; i < this.crowdData.length; i += 1) {
-      const c = this.crowdData[i];
-      const bob = Math.sin(this.time * cheerSpeed + c.phase) * 0.14;
-      dummy.position.set(c.x, c.y + bob, c.z);
-      dummy.updateMatrix();
-      this.crowdBodies.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(c.x, c.y + 0.52 + bob, c.z);
-      dummy.updateMatrix();
-      this.crowdHeads.setMatrixAt(i, dummy.matrix);
-    }
-    this.crowdBodies.instanceMatrix.needsUpdate = true;
-    this.crowdHeads.instanceMatrix.needsUpdate = true;
+    this.animateCrowd(cheerSpeed);
 
     const sway = Math.sin(this.time * 0.85) * 4.5;
     this.spotCyan.target.position.set(-2 + sway, 0, 0);

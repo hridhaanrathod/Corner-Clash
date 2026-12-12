@@ -316,8 +316,60 @@
       this.playTone(660, 880, 0.12, 'triangle', 0.18, 0.06);
     }
 
-    crowdRoar(duration = 0.9, gainVal = 0.18) {
-      this.playNoise(duration, gainVal, 1100, 'bandpass');
+    crowdRoar(duration = 1.2, gainVal = 0.22) {
+      const ctx = this.ensureContext();
+      if (!ctx || this.muted) return;
+      // Layered stadium crowd cheer (low chest roar + mid-high applause/cheers)
+      this.playNoise(duration, gainVal, 780, 'bandpass', 0);
+      this.playNoise(duration * 0.9, gainVal * 0.65, 1950, 'bandpass', 0.04);
+    }
+
+    startCrowdBed(level = 0.07) {
+      this.stopCrowdBed();
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const dur = 3.0;
+      const bufSize = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufSize; i += 1) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.04 * white) / 1.04;
+        data[i] = lastOut * 3.2;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 880;
+      filter.Q.value = 0.7;
+
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      src.start();
+      this.crowdBedNode = { src, gain };
+    }
+
+    setCrowdBedLevel(level) {
+      if (this.crowdBedNode && this.ctx) {
+        this.crowdBedNode.gain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.18);
+      }
+    }
+
+    stopCrowdBed() {
+      if (this.crowdBedNode) {
+        try {
+          this.crowdBedNode.src.stop();
+        } catch {}
+        this.crowdBedNode = null;
+      }
     }
 
     getThemeTitle(wrestlerId) {
