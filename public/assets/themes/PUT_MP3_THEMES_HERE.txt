@@ -1,0 +1,14 @@
+Drop custom superstar entrance theme audio files (.mp3, .ogg, .wav) in this folder named by wrestler ID:
+
+- undertaker.mp3
+- kane.mp3
+- roman.mp3
+- brock.mp3
+- strowman.mp3
+- cena.mp3
+- orton.mp3
+- rock.mp3
+- rollins.mp3
+- mysterio.mp3
+
+Corner Clash's server (/api/themes) automatically detects and plays them on the Superstar Select screen and during Pre-Match Entrances!

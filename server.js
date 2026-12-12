@@ -163,6 +163,7 @@ function startRoomMatch(room) {
   room.matchState = Engine.createMatchState({
     mode: 'online',
     matchLength: room.matchLength || 'championship',
+    introDuration: 3.8,
     p1Id: room.players[0].wrestlerId,
     p2Id: room.players[1].wrestlerId
   });

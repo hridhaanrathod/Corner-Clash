@@ -51,6 +51,9 @@
         <button id="btn-home-controls" class="btn btn-glass" type="button">How to Play &amp; Controls</button>
         <button id="btn-home-mute" class="btn btn-glass" type="button">SFX: ON</button>
       </footer>
+      <div id="file-mode-notice" class="file-notice hidden">
+        Opened directly from folder (2D Classic Mode) — Double-click <code>Play Corner Clash.bat</code> for full 3D WebGL &amp; Online Multiplayer!
+      </div>
     </section>
 
     <!-- SCREEN 2: WWE SUPERSTAR SELECTION STAGE WITH LIVE 3D ANIMATED BACKGROUND -->
@@ -264,6 +267,17 @@
       <div class="stage-wrap">
         <canvas id="arena-canvas" width="1280" height="720"></canvas>
 
+        <!-- WWE Pre-Match Entrance Broadcast Lower-Third -->
+        <div id="entrance-banner" class="entrance-banner hidden">
+          <img id="ent-avatar" class="avatar-inline avatar-lg" src="./assets/wrestlers/undertaker.webp" alt="" />
+          <div class="entrance-info">
+            <span class="ent-kicker" id="ent-kicker">NOW ENTERING • PLAYER 1</span>
+            <h3 id="ent-name">THE UNDERTAKER</h3>
+            <p id="ent-meta">The Phenom • Finisher: Tombstone Piledriver • ♪ Rest In Peace</p>
+          </div>
+          <button id="btn-skip-entrance" class="btn btn-glass" type="button">Skip Entrance (Space)</button>
+        </div>
+
         <div id="result-overlay" class="result-overlay hidden">
           <div class="result-card">
             <div class="result-badge" id="result-method">BY PINFALL</div>
@@ -352,8 +366,7 @@
   <script src="./shared/roster.js"></script>
   <script src="./shared/engine.js"></script>
   <script src="./audio.js"></script>
-  <script type="module" src="./renderer3d.js"></script>
-  <script type="module" src="./showcase.js"></script>
-  <script type="module" src="./app.js"></script>
+  <script src="./renderer.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

@@ -121,13 +121,14 @@
     const difficulty = options.difficulty || 'pro';
     const matchLength = options.matchLength || 'championship';
     const hpMult = matchLength === 'standard' ? 1.3 : matchLength === 'ironman' ? 3.2 : 2.2;
+    const introDuration = typeof options.introDuration === 'number' ? options.introDuration : 1.4;
 
     return {
       mode,
       difficulty,
       matchLength,
       phase: 'INTRO',
-      phaseTimer: 1.4,
+      phaseTimer: introDuration,
       matchTime: 0,
       hitStop: 0,
       cameraShake: 0,
@@ -1282,6 +1283,11 @@
       case 'STUNNED': {
         f.vx *= 0.88;
         f.vy *= 0.88;
+        if (f.state === 'HURT' && f.stateTimer >= 0.22 && input.block) {
+          enterState(f, 'BLOCK', 0);
+          f.parryTimer = 0.16;
+          break;
+        }
         if (f.stateTimer >= f.stateDuration) {
           enterState(f, 'IDLE', 0);
         }

@@ -1,9 +1,79 @@
-(function () {
+(async function () {
+  if (window.location.protocol !== 'file:') {
+    try {
+      await Promise.all([import('./renderer3d.js'), import('./showcase.js')]);
+    } catch (err) {
+      console.warn('3D module load failed, using 2D renderer fallback:', err);
+    }
+  } else {
+    const notice = document.getElementById('file-mode-notice');
+    if (notice) notice.classList.remove('hidden');
+  }
+
   const { ROSTER, getWrestler } = window.WrestlingRoster;
   const Engine = window.WrestlingEngine;
   const AudioFX = window.WrestlingAudio;
   const Renderer = window.WrestlingRenderer3D || window.WrestlingRenderer;
   const Showcase = window.WrestlingShowcase;
+
+  class FallbackShowcase2D {
+    constructor(_c3d, cFx) {
+      this.canvas = cFx;
+      this.ctx = cFx.getContext('2d');
+      this.currentId = 'undertaker';
+      this.rafId = null;
+      this.time = 0;
+      this.imgCache = {};
+    }
+    resize() {
+      this.canvas.width = window.innerWidth || 1280;
+      this.canvas.height = window.innerHeight || 720;
+    }
+    setWrestler(id) { this.currentId = id; }
+    start() {
+      this.resize();
+      if (this.rafId) return;
+      const tick = () => {
+        this.time += 0.016;
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+        const ctx = this.ctx;
+        const p = getWrestler(this.currentId);
+        ctx.clearRect(0, 0, w, h);
+        const grad = ctx.createRadialGradient(w / 2, h * 0.42, 30, w / 2, h * 0.42, h * 0.55);
+        grad.addColorStop(0, p.pyroColor || p.primaryColor);
+        grad.addColorStop(1, 'rgba(5,7,17,0)');
+        ctx.save();
+        ctx.globalAlpha = 0.28 + Math.sin(this.time * 3) * 0.08;
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+
+        if (!this.imgCache[p.id]) {
+          const im = new Image();
+          im.src = p.image;
+          this.imgCache[p.id] = im;
+        }
+        const im = this.imgCache[p.id];
+        if (im.complete && im.naturalWidth > 0) {
+          const sz = Math.min(w * 0.34, h * 0.55);
+          const bob = Math.sin(this.time * 2.4) * 8;
+          ctx.save();
+          ctx.globalAlpha = 0.72;
+          ctx.drawImage(im, w / 2 - sz / 2, h * 0.14 + bob, sz, sz);
+          ctx.restore();
+        }
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+    pause() {
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    }
+  }
 
   // Screen Views
   const homeView = document.getElementById('home-view');
@@ -56,7 +126,14 @@
   const renderer = new Renderer(canvas);
   const showcase = Showcase
     ? new Showcase(document.getElementById('showcase-3d-canvas'), document.getElementById('showcase-fx-canvas'))
-    : null;
+    : new FallbackShowcase2D(document.getElementById('showcase-3d-canvas'), document.getElementById('showcase-fx-canvas'));
+
+  const entranceBanner = document.getElementById('entrance-banner');
+  const entAvatar = document.getElementById('ent-avatar');
+  const entKicker = document.getElementById('ent-kicker');
+  const entName = document.getElementById('ent-name');
+  const entMeta = document.getElementById('ent-meta');
+  const btnSkipEntrance = document.getElementById('btn-skip-entrance');
 
   const hudP1Name = document.getElementById('hud-p1-name');
   const hudP2Name = document.getElementById('hud-p2-name');
@@ -102,6 +179,7 @@
     spotlightId: 'undertaker',
     inArena: false,
     matchState: null,
+    entrance: null,
     rafId: null,
     lastFrameTime: 0,
     accumulator: 0,
@@ -500,10 +578,42 @@
     resultOverlay.classList.remove('hidden');
   }
 
+  function beginEntranceSlot(state, slot) {
+    const f = state.fighters[slot];
+    const profile = getWrestler(f.profileId);
+    AudioFX.playSuperstarTheme(f.profileId, true);
+    if (renderer.spawnPyro) {
+      renderer.spawnPyro(profile.pyroColor || profile.primaryColor);
+    }
+    const roleLabel = slot === 0 ? 'PLAYER 1' : (state.mode === 'cpu' ? 'CPU CHALLENGER' : 'PLAYER 2');
+    entKicker.textContent = `NOW ENTERING • ${roleLabel}`;
+    entName.textContent = profile.name;
+    entName.style.color = profile.primaryColor;
+    entAvatar.src = profile.image;
+    entAvatar.alt = profile.name;
+    entAvatar.style.borderColor = profile.primaryColor;
+    const themeTitle = AudioFX.getThemeTitle ? AudioFX.getThemeTitle(profile.id) : 'Entrance Theme';
+    entMeta.textContent = `${profile.nickname} • Finisher: ${profile.finisherName} • ♪ ${themeTitle}`;
+    entranceBanner.style.borderColor = profile.primaryColor;
+    entranceBanner.classList.remove('hidden');
+    btnSkipEntrance.classList.toggle('hidden', state.mode === 'online');
+  }
+
+  function finishEntrance() {
+    if (!appState.entrance) return;
+    appState.entrance = null;
+    if (appState.matchState) {
+      appState.matchState.entrance = null;
+    }
+    entranceBanner.classList.add('hidden');
+    AudioFX.startMusic('fight');
+    AudioFX.bell(1);
+    AudioFX.crowdRoar(0.9, 0.18);
+  }
+
   function enterArena(modeLabel, initialState) {
     if (showcase) showcase.pause();
     AudioFX.ensureContext();
-    AudioFX.startMusic('fight');
     appState.inArena = true;
     appState.resultShown = false;
     appState.matchState = initialState;
@@ -516,6 +626,20 @@
     selectView.classList.add('hidden');
     arenaView.classList.remove('hidden');
     hudModeBadge.textContent = modeLabel;
+
+    // Start Pre-Match Entrance with P1 & P2 theme songs!
+    const isOnline = appState.activeMode === 'online';
+    appState.entrance = {
+      active: true,
+      slot: 0,
+      timer: 0,
+      duration: isOnline ? 1.9 : 3.8,
+      onlineMode: isOnline,
+      playedSlot0: true,
+      playedSlot1: false
+    };
+    initialState.entrance = { active: true, slot: 0, progress: 0 };
+    beginEntranceSlot(initialState, 0);
 
     if (appState.activeMode === 'local') {
       controlsHintEl.innerHTML = `
@@ -540,6 +664,8 @@
 
   function exitArena() {
     appState.inArena = false;
+    appState.entrance = null;
+    entranceBanner.classList.add('hidden');
     if (appState.rafId) {
       cancelAnimationFrame(appState.rafId);
       appState.rafId = null;
@@ -591,6 +717,18 @@
     appState.lastFrameTime = now;
 
     if (appState.activeMode === 'online') {
+      if (appState.matchState.phase === 'INTRO') {
+        const rem = Math.max(0, appState.matchState.phaseTimer || 0);
+        const slot = rem > 1.9 ? 0 : 1;
+        const progress = slot === 0 ? (3.8 - rem) / 1.9 : (1.9 - rem) / 1.9;
+        if (slot === 1 && appState.entrance && !appState.entrance.playedSlot1) {
+          appState.entrance.playedSlot1 = true;
+          beginEntranceSlot(appState.matchState, 1);
+        }
+        appState.matchState.entrance = { active: true, slot, progress };
+      } else if (appState.entrance) {
+        finishEntrance();
+      }
       sendOnlineInputIfChanged();
       renderer.updateFX(frameDt);
       renderer.render(appState.matchState);
@@ -598,6 +736,29 @@
       if (appState.matchState.phase === 'FINISHED') {
         showResult(appState.matchState);
       }
+    } else if (appState.entrance && appState.entrance.active) {
+      // Offline Pre-Match Entrance Sequence (P1 -> P2 -> Bell)
+      const ent = appState.entrance;
+      ent.timer += frameDt;
+      if (ent.timer >= ent.duration) {
+        if (ent.slot === 0) {
+          ent.slot = 1;
+          ent.timer = 0;
+          beginEntranceSlot(appState.matchState, 1);
+        } else {
+          finishEntrance();
+        }
+      }
+      if (appState.entrance) {
+        appState.matchState.entrance = {
+          active: true,
+          slot: ent.slot,
+          progress: Math.min(1, ent.timer / ent.duration)
+        };
+      }
+      renderer.updateFX(frameDt);
+      renderer.render(appState.matchState);
+      updateHUD(appState.matchState);
     } else {
       appState.accumulator += frameDt;
       while (appState.accumulator >= Engine.FIXED_DT) {
@@ -964,7 +1125,18 @@
     'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyU', 'Space'
   ]);
 
+  if (btnSkipEntrance) {
+    btnSkipEntrance.addEventListener('click', () => {
+      if (appState.activeMode !== 'online') finishEntrance();
+    });
+  }
+
   window.addEventListener('keydown', (e) => {
+    if (appState.inArena && appState.entrance && appState.activeMode !== 'online' && (e.code === 'Space' || e.code === 'Enter')) {
+      e.preventDefault();
+      finishEntrance();
+      return;
+    }
     if (appState.inArena && GAME_KEYS.has(e.code)) {
       e.preventDefault();
     }

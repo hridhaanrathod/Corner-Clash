@@ -650,6 +650,22 @@ export class ArenaRenderer3D {
     tableTrim.position.set(9.5, -0.25, 9.6);
     this.scene.add(tableTrim);
 
+    // 3D Illuminated Entrance Ramp from Titantron to back apron
+    const ramp = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.36, 11.4),
+      new THREE.MeshStandardMaterial({ color: '#141b30', metalness: 0.5, roughness: 0.35 })
+    );
+    ramp.position.set(0, -1.25, -12.8);
+    ramp.receiveShadow = true;
+    this.scene.add(ramp);
+
+    this.rampStripMat = new THREE.MeshBasicMaterial({ color: '#00e5ff' });
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 11.4), this.rampStripMat);
+    railL.position.set(-2.05, -1.04, -12.8);
+    const railR = railL.clone();
+    railR.position.x = 2.05;
+    this.scene.add(railL, railR);
+
     const postPositions = [
       { x: -RING_HALF_W - 0.35, z: -RING_HALF_D - 0.35, color: '#ef233c' },
       { x: RING_HALF_W + 0.35, z: -RING_HALF_D - 0.35, color: '#00b4d8' },
@@ -1012,6 +1028,57 @@ export class ArenaRenderer3D {
       }
     }
     return rig;
+  }
+
+  smoothRigJoints(rig, f) {
+    // Capture current target transforms and blend smoothly from previous frame
+    const targets = {
+      bx: rig.bodyRoot.position.x,
+      by: rig.bodyRoot.position.y,
+      brx: rig.bodyRoot.rotation.x,
+      bry: rig.bodyRoot.rotation.y,
+      brz: rig.bodyRoot.rotation.z,
+      hy: rig.hips.position.y,
+      trx: rig.torsoPivot.rotation.x,
+      try: rig.torsoPivot.rotation.y,
+      trz: rig.torsoPivot.rotation.z,
+      lasz: rig.leftArm.shoulder.rotation.z,
+      laez: rig.leftArm.elbow.rotation.z,
+      rasx: rig.rightArm.shoulder.rotation.x,
+      rasz: rig.rightArm.shoulder.rotation.z,
+      raez: rig.rightArm.elbow.rotation.z,
+      llhz: rig.leftLeg.hip.rotation.z,
+      llkz: rig.leftLeg.knee.rotation.z,
+      rlhz: rig.rightLeg.hip.rotation.z,
+      rlkz: rig.rightLeg.knee.rotation.z
+    };
+
+    if (!rig.prevPose) {
+      rig.prevPose = { ...targets };
+      return;
+    }
+
+    const fast = f.state === 'STRIKE' || f.state === 'HEAVY' || f.state === 'RUNNING_STRIKE' || f.state === 'BEING_SLAMMED';
+    const alpha = fast ? 0.45 : 0.25;
+    const prev = rig.prevPose;
+    for (const k of Object.keys(targets)) {
+      prev[k] += (targets[k] - prev[k]) * alpha;
+    }
+
+    rig.bodyRoot.position.x = prev.bx;
+    rig.bodyRoot.position.y = prev.by;
+    rig.bodyRoot.rotation.set(prev.brx, prev.bry, prev.brz);
+    rig.hips.position.y = prev.hy;
+    rig.torsoPivot.rotation.set(prev.trx, prev.try, prev.trz);
+    rig.leftArm.shoulder.rotation.z = prev.lasz;
+    rig.leftArm.elbow.rotation.z = prev.laez;
+    rig.rightArm.shoulder.rotation.x = prev.rasx;
+    rig.rightArm.shoulder.rotation.z = prev.rasz;
+    rig.rightArm.elbow.rotation.z = prev.raez;
+    rig.leftLeg.hip.rotation.z = prev.llhz;
+    rig.leftLeg.knee.rotation.z = prev.llkz;
+    rig.rightLeg.hip.rotation.z = prev.rlhz;
+    rig.rightLeg.knee.rotation.z = prev.rlkz;
   }
 
   poseFighterRig(rig, f, opp) {
@@ -1507,8 +1574,90 @@ export class ArenaRenderer3D {
   render(state) {
     const r0 = this.ensureFighterRig(0, state.fighters[0]);
     const r1 = this.ensureFighterRig(1, state.fighters[1]);
+
+    if (state.entrance && state.entrance.active) {
+      const ent = state.entrance;
+      const eSlot = ent.slot;
+      const p = clamp(ent.progress, 0, 1);
+      const activeRig = eSlot === 0 ? r0 : r1;
+      const waitingRig = eSlot === 0 ? r1 : r0;
+      const activeFighter = state.fighters[eSlot];
+      const waitingFighter = state.fighters[1 - eSlot];
+
+      // Hide P2 until their entrance starts; P1 stands in corner during P2's entrance
+      waitingRig.root.visible = eSlot === 1;
+      if (eSlot === 1) {
+        this.poseFighterRig(waitingRig, waitingFighter, activeFighter);
+      }
+
+      activeRig.root.visible = true;
+      const targetPos = to3D(activeFighter.x, activeFighter.y, 0);
+      let curX = 0;
+      let curY = -1.0;
+      let curZ = -16.5;
+
+      if (p < 0.55) {
+        // Walking down entrance ramp
+        const tWalk = p / 0.55;
+        curZ = -16.5 + tWalk * 9.5; // -16.5 -> -7.0
+        curY = -1.05 + tWalk * 1.05;
+        this.poseFighterRig(activeRig, { ...activeFighter, state: 'MOVE', animTime: this.time, facing: 1 }, waitingFighter);
+        activeRig.root.position.set(0, curY, curZ);
+        activeRig.root.rotation.y = -Math.PI / 2; // Facing forward down ramp toward ring!
+      } else if (p < 0.8) {
+        // Stepping into ring toward corner spot
+        const tRing = (p - 0.55) / 0.25;
+        curX = targetPos.x * tRing;
+        curZ = -7.0 + (targetPos.z - (-7.0)) * tRing;
+        curY = Math.sin(tRing * Math.PI) * 0.8;
+        this.poseFighterRig(activeRig, { ...activeFighter, state: 'MOVE', animTime: this.time, facing: eSlot === 0 ? -1 : 1 }, waitingFighter);
+        activeRig.root.position.set(curX, curY, curZ);
+      } else {
+        // Signature taunt in ring with pyro!
+        curX = targetPos.x;
+        curY = 0;
+        curZ = targetPos.z;
+        this.poseFighterRig(activeRig, { ...activeFighter, state: 'TAUNT', facing: eSlot === 0 ? 1 : -1 }, waitingFighter);
+        activeRig.root.position.set(curX, 0, curZ);
+      }
+
+      const col = activeFighter.pyroColor || activeFighter.primaryColor || '#00e5ff';
+      this.spotCyan.color.set(col);
+      this.spotPink.color.set(col);
+      if (this.rampStripMat) this.rampStripMat.color.set(col);
+      this.spotCyan.target.position.set(curX, 1.0, curZ);
+      this.spotPink.target.position.set(curX, 1.0, curZ);
+
+      this.poseReferee(state.referee);
+      if (this.time - this.lastTronUpdate >= 0.065 || this.lastTronUpdate === 0) {
+        this.lastTronUpdate = this.time;
+        this.updateTitantron(state);
+      }
+
+      // Sweeping Entrance Camera following superstar down the ramp!
+      const camTargetX = curX * 0.5 + 2.8;
+      const camTargetY = 2.6 + (1 - p) * 1.1;
+      const camTargetZ = curZ + 5.8;
+      this.camera.position.x += (camTargetX - this.camera.position.x) * 0.12;
+      this.camera.position.y += (camTargetY - this.camera.position.y) * 0.12;
+      this.camera.position.z += (camTargetZ - this.camera.position.z) * 0.12;
+      this.camera.lookAt(curX, 1.45, curZ);
+
+      this.renderer.render(this.scene, this.camera);
+      this.overlayCtx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+      return;
+    }
+
+    r0.root.visible = true;
+    r1.root.visible = true;
+    this.spotCyan.color.set('#00e5ff');
+    this.spotPink.color.set('#ff2a85');
+    if (this.rampStripMat) this.rampStripMat.color.set('#00e5ff');
+
     this.poseFighterRig(r0, state.fighters[0], state.fighters[1]);
+    this.smoothRigJoints(r0, state.fighters[0]);
     this.poseFighterRig(r1, state.fighters[1], state.fighters[0]);
+    this.smoothRigJoints(r1, state.fighters[1]);
     this.poseReferee(state.referee);
 
     const tFlex = Math.sin(this.time * 24) * state.ropes.topFlex * 0.7;
